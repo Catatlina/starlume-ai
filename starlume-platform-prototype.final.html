@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<!--
+  Starlume AI · 平台级原型（Phase 3 · 多屏 SPA · 单文件 / 自包含 / 零外部依赖）
+  设计系统：STARLUME_DESIGN_SYSTEM.md（融合版 V2.0）+ starlume-tokens.css（纯 CSS 变量）
+  唯一主强调 = 官方靛蓝 #5B66DB（var(--primary)）；视觉语言 = Apple 克制
+  （零发光 / 零 backdrop-filter / 1px hairline / Inter / 大留白 / 暗色可选）
+  Anti-Slop 红线：禁止 #0071E3 / #22D3EE / #6366F1 硬编码；禁止 🧪⚠️❌ 伪装成 ✅
+  运行：双击直接用浏览器打开即可，无需构建、无需联网。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Starlume AI · 星禾 AI 工作台</title>
+
+<!-- 防闪白：在渲染前同步读取主题，避免暗色下先白后黑的闪烁 -->
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('starlume-theme');
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+})();
+</script>
+
+<style>
+/* ============================================================
+   1. Design Tokens（直接复制自 starlume-tokens.css，未改动）
+   ============================================================ */
+/* 第4轮修复 A：裸 24×24 图标 svg 无 fill/stroke 时按 SVG 默认 fill:black 渲染成黑块；
+   全局兜底——只命中 24×24 图标，不命中成本/雷达/版本树等图表 svg（其 viewBox 尺寸不同） */
+svg[viewBox="0 0 24 24"]:not([fill]):not([stroke]){fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+:root {
+  --brand-50:  #EEF0FE; --brand-100: #DCE2FB; --brand-200: #C3CCF8; --brand-300: #9AA4F0;
+  --brand-400: #7884E0; --brand-500: #5B66DB; --brand-600: #4A54CF; --brand-700: #3E48C2;
+  --brand-800: #353F9E; --brand-900: #2A3185;
+
+  --primary: #5B66DB; --primary-hover: #4A54CF; --primary-active: #3E48C2;
+  --primary-soft: rgba(91, 102, 219, .08); --on-primary: #FFFFFF;
+
+  --bg: #F5F5F7; --bg-elev: #FFFFFF; --bg-hover: #ECECF0; --bg-subtle: #FAFAFC;
+
+  --text-1: #1D1D1F; --text-2: #6E6E73; --text-3: #86868B;
+
+  --border: #E3E3E8; --border-strong: #C7C7CC;
+
+  --success: #2C9C62; --success-soft: #E1F5EA;
+  --warning: #D98E1F; --warning-soft: #FBEEDB;
+  --danger:  #CC3B4E; --danger-soft:  #FBE3E7;
+  --info:    #1878B8; --info-soft:    #E0EFFA;
+
+  --status-verified: var(--success);  --status-verified-soft: var(--success-soft);
+  --status-wip:      var(--info);     --status-wip-soft:      var(--info-soft);
+  --status-stub:     var(--warning);  --status-stub-soft:     var(--warning-soft);
+  --status-missing:  var(--danger);   --status-missing-soft:  var(--danger-soft);
+
+  --focus-ring: 0 0 0 3px rgba(91, 102, 219, .32);
+
+  --font-ui: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
+  --font-read: 'Georgia', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  --fs-12: 12px; --fs-13: 13px; --fs-14: 14px; --fs-16: 16px; --fs-17: 17px;
+  --fs-20: 20px; --fs-24: 24px; --fs-28: 28px; --fs-32: 32px; --fs-40: 40px; --fs-48: 48px;
+  --text-xs: 12px; --text-sm: 14px; --text-base: 16px; --text-md: 17px;
+  --text-lg: 20px; --text-xl: 24px; --text-2xl: 28px; --text-3xl: 32px; --text-4xl: 40px; --text-5xl: 48px;
+
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  --lh-tight: 1.1; --lh-snug: 1.25; --lh-body: 1.47; --lh-relaxed: 1.7;
+  --ls-tight: -0.02em; --ls-snug: -0.01em; --ls-normal: 0;
+
+  --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px;
+  --space-20: 20px; --space-24: 24px; --space-32: 32px; --space-40: 40px;
+  --space-48: 48px; --space-64: 64px;
+
+  --container-sm: 680px; --container-md: 980px; --container-lg: 1200px; --container-xl: 1280px;
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px; --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .06);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, .08);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .12);
+
+  --z-base: 0; --z-dropdown: 100; --z-sticky: 200; --z-modal: 300; --z-toast: 400;
+
+  --bp-sm: 640px; --bp-md: 768px; --bp-lg: 1024px; --bp-xl: 1280px;
+
+  --dur-fast: 120ms; --dur-base: 180ms; --dur-slow: 260ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="dark"] {
+  --brand-50:  #EEF0FE; --brand-100: #DCE2FB; --brand-200: #C3CCF8; --brand-300: #9AA4F0;
+  --brand-400: #7884E0; --brand-500: #5B66DB; --brand-600: #4A54CF; --brand-700: #3E48C2;
+  --brand-800: #353F9E; --brand-900: #2A3185;
+
+  --primary: #7C84EC; --primary-hover: #8E95EF; --primary-active: #6E78E6;
+  --primary-soft: rgba(124, 132, 236, .16); --on-primary: #FFFFFF;
+
+  --bg: #000000; --bg-elev: #1C1C1E; --bg-hover: #2C2C2E; --bg-subtle: #161618;
+
+  --text-1: #F5F5F7; --text-2: #AEAEB2; --text-3: #8E8E93;
+
+  --border: #38383A; --border-strong: #48484A;
+
+  --success: #31B572; --success-soft: #163A28;
+  --warning: #F2A93B; --warning-soft: #3D2E12;
+  --danger:  #DE4B5E; --danger-soft:  #3F1820;
+  --info:    #2E9BD6; --info-soft:    #143545;
+
+  --status-verified: var(--success);  --status-verified-soft: var(--success-soft);
+  --status-wip:      var(--info);     --status-wip-soft:      var(--info-soft);
+  --status-stub:     var(--warning);  --status-stub-soft:     var(--warning-soft);
+  --status-missing:  var(--danger);   --status-missing-soft:  var(--danger-soft);
+
+  --focus-ring: 0 0 0 3px rgba(124, 132, 236, .42);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, .5);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .55);
+}
+
+/* ============================================================
+   2. Reset & Base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text-1);
+  font-family: var(--font-ui); font-size: var(--fs-16); line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+a { color: var(--primary); text-decoration: none; }
+h1, h2, h3, h4, p { margin: 0; }
+button { font-family: inherit; }
+.prose { font-family: var(--font-read); font-size: var(--fs-17); line-height: var(--lh-relaxed); max-width: var(--container-sm); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-2); }
+.dim { color: var(--text-3); }
+
+/* Starlume 星徽（单色扁平，无辉光；主色即品牌靛蓝） */
+.starlume-mark { width: 28px; height: 28px; color: var(--primary); flex: none; }
+.starlume-mark svg { fill: currentColor; display: block; width: 100%; height: 100%; }
+.starlume-wordmark { font-family: var(--font-ui); font-weight: 600; color: var(--text-1); letter-spacing: -0.01em; font-size: var(--fs-17); }
+.starlume-wordmark .ai { color: var(--primary); }
+
+/* ============================================================
+   3. 基础控件
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--font-ui); font-weight: 500; cursor: pointer; border: none;
+  transition: background .18s var(--ease-standard), color .18s var(--ease-standard), border-color .18s var(--ease-standard);
+  white-space: nowrap; user-select: none; text-decoration: none;
+}
+.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn--primary { background: var(--primary); color: var(--on-primary); border-radius: var(--radius-full); height: 40px; padding: 0 20px; font-size: var(--fs-16); }
+.btn--primary:hover:not([disabled]) { background: var(--primary-hover); }
+.btn--primary:active:not([disabled]) { background: var(--primary-active); }
+.btn--primary.btn--lg { height: 48px; padding: 0 28px; font-size: var(--fs-17); }
+.btn--secondary { background: transparent; color: var(--text-1); border: 1px solid var(--border-strong); border-radius: var(--radius-md); height: 40px; padding: 0 18px; font-size: var(--fs-16); }
+.btn--secondary:hover:not([disabled]) { background: var(--bg-hover); }
+.btn--ghost { background: transparent; color: var(--primary); border-radius: var(--radius-md); height: 40px; padding: 0 14px; font-size: var(--fs-16); }
+.btn--ghost:hover:not([disabled]) { background: var(--primary-soft); }
+.btn--sm { height: 32px; padding: 0 14px; font-size: var(--fs-14); border-radius: var(--radius-md); }
+.btn--block { width: 100%; }
+
+.input, .textarea, .select {
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 0 14px; font-family: var(--font-ui); font-size: var(--fs-16); color: var(--text-1); width: 100%;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input, .select { height: 40px; }
+.textarea { padding: 12px 14px; line-height: var(--lh-body); resize: vertical; min-height: 80px; }
+.input::placeholder, .textarea::placeholder { color: var(--text-3); }
+.input:focus, .textarea:focus, .select:focus { outline: none; border-color: var(--primary); box-shadow: var(--focus-ring); }
+.select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 36px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2386868B' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");
+  background-repeat: no-repeat; background-position: right 12px center; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: var(--fs-13); font-weight: 500; color: var(--text-2); }
+
+/* Switch */
+.switch { width: 42px; height: 26px; border-radius: var(--radius-full); background: var(--bg-hover); border: 1px solid var(--border); position: relative; cursor: pointer; transition: background .18s ease, border-color .18s ease; flex: none; padding: 0; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: transform .18s var(--ease-standard); }
+.switch[data-state="checked"] { background: var(--primary); border-color: var(--primary); }
+.switch[data-state="checked"]::after { transform: translateX(16px); }
+
+/* Tag */
+.tag { display: inline-flex; align-items: center; font-size: var(--fs-12); font-weight: 500; border: 1px solid var(--border); color: var(--text-2); border-radius: var(--radius-full); padding: 2px 10px; background: transparent; line-height: 1.5; white-space: nowrap; }
+.tag--active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+
+/* Avatar */
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--brand-100); color: var(--brand-700); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--fs-13); flex: none; }
+.avatar--lg { width: 40px; height: 40px; font-size: var(--fs-14); }
+
+/* ============================================================
+   4. 状态与标识（关键）
+   ============================================================ */
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-12); font-weight: 600; padding: 2px 9px; border-radius: var(--radius-full); line-height: 1.5; white-space: nowrap; }
+.badge .bdot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.badge--verified { background: var(--status-verified-soft); color: var(--status-verified); }
+.badge--wip { background: var(--status-wip-soft); color: var(--status-wip); }
+.badge--stub { background: var(--status-stub-soft); color: var(--status-stub); }
+.badge--missing { background: var(--status-missing-soft); color: var(--status-missing); }
+.badge--demo { background: var(--bg-subtle); color: var(--text-2); border: 1px dashed var(--border-strong); }
+.badge--demo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand-400); flex: none; }
+
+/* 状态点（去发光） */
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); display: inline-block; flex: none; }
+.dot--success, .dot--verified { background: var(--status-verified); }
+.dot--info, .dot--wip { background: var(--status-wip); }
+.dot--warning, .dot--stub { background: var(--status-stub); }
+.dot--danger, .dot--missing { background: var(--status-missing); }
+.dot--pulse { animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* 演示数据区域条 */
+.demo-banner { background: var(--bg-subtle); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: var(--fs-13); font-weight: 500; color: var(--text-2); padding: 8px 14px; display: flex; align-items: center; gap: 8px; }
+.demo-banner::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-400); flex: none; }
+
+/* ============================================================
+   5. 布局 / 导航 / 容器 / 反馈
+   ============================================================ */
+/* App Shell */
+.app-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.app-shell.collapsed { grid-template-columns: 64px 1fr; }
+
+.sidebar { background: var(--bg-elev); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.sidebar .brand { display: flex; align-items: center; gap: 10px; padding: 6px 10px 18px; }
+.sidebar .brand .wordmark { font-family: var(--font-ui); font-weight: 600; color: var(--text-1); letter-spacing: -0.01em; font-size: var(--fs-17); white-space: nowrap; }
+.sidebar .brand .ai { color: var(--primary); }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-group-label { font-size: var(--fs-12); font-weight: 600; color: var(--text-3); letter-spacing: .04em; padding: 14px 12px 6px; text-transform: uppercase; }
+.nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); color: var(--text-2); font-size: var(--fs-16); font-weight: 500; cursor: pointer; position: relative; transition: background .15s ease, color .15s ease; user-select: none; }
+.nav-item .ico { width: 20px; height: 20px; flex: none; display: flex; }
+.nav-item .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.nav-item .txt { white-space: nowrap; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.nav-item .chev { width: 16px; height: 16px; flex: none; transition: transform .18s ease; }
+.nav-item .chev svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+/* 第 3 轮 · 图标安全网：按钮 / AI 面板头 / 顶栏 / 移动 Tab / chip 内联图标统一描边，杜绝黑块 */
+.btn svg, .ai-panel__head svg, .page-header svg, .phone__tab svg, .chip svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; flex: none; vertical-align: -3px; }
+.insp-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .insp-grid { grid-template-columns: 1fr; } }
+.art-grid { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 980px) { .art-grid { grid-template-columns: 1fr; } }
+.nav-item[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.nav-item:hover { background: var(--bg-hover); }
+.nav-item.active { background: var(--primary-soft); color: var(--primary); }
+.nav-item.active::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 2px; height: 20px; background: var(--primary); border-radius: 2px; }
+.nav-sub { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 4px 0; padding-left: 18px; border-left: 1px solid var(--border); margin-left: 21px; }
+.nav-sub[hidden] { display: none; }
+.nav-subitem { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-sm); color: var(--text-2); font-size: var(--fs-14); font-weight: 500; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.nav-subitem:hover { background: var(--bg-hover); }
+.nav-subitem.active { color: var(--primary); background: var(--primary-soft); }
+.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.collapse-btn { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-md); color: var(--text-2); cursor: pointer; font-size: var(--fs-14); }
+.collapse-btn:hover { background: var(--bg-hover); }
+.collapse-btn .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+
+.main-col { min-width: 0; display: flex; flex-direction: column; }
+.topbar { height: 56px; flex: none; background: var(--bg-elev); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; position: sticky; top: 0; z-index: var(--z-sticky); gap: 12px; }
+.topbar .left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.topbar .title { font-size: var(--fs-17); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.cmdk-trigger { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); color: var(--text-3); font-size: var(--fs-13); cursor: pointer; min-width: 200px; transition: border-color .15s ease; }
+.cmdk-trigger:hover { border-color: var(--border-strong); }
+.cmdk-trigger .kbd { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-12); border: 1px solid var(--border-strong); border-radius: 5px; padding: 1px 6px; color: var(--text-2); }
+.topbar .actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn { width: 36px; height: 36px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-2); background: transparent; border: none; transition: background .15s ease; flex: none; }
+.icon-btn:hover { background: var(--bg-hover); }
+.icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.avatar-btn { border: none; background: transparent; cursor: pointer; padding: 0; border-radius: 50%; }
+.hamburger { display: none; }
+.content { flex: 1; padding: var(--space-32) var(--space-24) var(--space-64); max-width: var(--container-lg); width: 100%; margin: 0 auto; }
+
+/* Page Header */
+.page-header { margin-bottom: var(--space-32); display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.page-header h1 { font-size: var(--fs-32); font-weight: 700; letter-spacing: var(--ls-tight); line-height: var(--lh-tight); }
+.page-header .sub { color: var(--text-2); font-size: var(--fs-17); margin-top: 8px; }
+.section-title { font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.01em; margin: var(--space-32) 0 var(--space-16); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.section-title:first-child { margin-top: 0; }
+
+/* Card */
+.card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-24); box-shadow: var(--shadow-sm); }
+.card--flush { padding: 0; }
+.card--demo { border-style: dashed; }
+
+/* StatCard */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.stat-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 6px; }
+.stat-card .label { font-size: var(--fs-13); color: var(--text-2); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.stat-card .val { font-size: var(--fs-28); font-weight: 700; letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat-card .delta { font-size: var(--fs-13); color: var(--text-2); }
+
+/* Table */
+.table { width: 100%; border-collapse: collapse; }
+.table thead th { text-align: left; color: var(--text-2); font-size: var(--fs-13); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 12px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table tbody td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: var(--fs-14); vertical-align: middle; }
+.table tbody tr:last-child td { border-bottom: none; }
+.table tbody tr { transition: background .12s ease; }
+.table tbody tr:hover { background: var(--bg-hover); }
+.table .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
+
+/* Progress */
+.progress { height: 6px; background: var(--bg-hover); border-radius: var(--radius-full); overflow: hidden; width: 100%; }
+.progress > i { display: block; height: 100%; background: var(--primary); border-radius: var(--radius-full); transition: width .4s ease; }
+.progress--brand > i { background: var(--brand-400); }
+
+/* Skeleton / Empty / Error */
+.skeleton { background: linear-gradient(90deg, var(--bg-hover) 25%, var(--bg-subtle) 37%, var(--bg-hover) 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; border-radius: var(--radius-md); }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+.state { padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.state svg { width: 48px; height: 48px; stroke: var(--text-3); fill: none; stroke-width: 1.4; }
+.state.error svg { stroke: var(--danger); }
+.state .t { font-size: var(--fs-17); font-weight: 600; color: var(--text-1); }
+.state .d { font-size: var(--fs-14); color: var(--text-2); max-width: 360px; }
+.spinner { width: 26px; height: 26px; border: 2px solid var(--border-strong); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Divider */
+.divider { height: 1px; background: var(--border); border: 0; margin: var(--space-24) 0; }
+
+/* ============================================================
+   6. AI 专用组件
+   ============================================================ */
+/* Command Palette ⌘K */
+.cmdk-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: var(--z-modal); display: none; }
+[data-theme="dark"] .cmdk-scrim { background: rgba(0,0,0,.5); }
+.cmdk-scrim.open { display: block; }
+.cmdk { position: fixed; top: 14vh; left: 50%; transform: translateX(-50%); width: 560px; max-width: 92vw; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); z-index: calc(var(--z-modal) + 1); display: none; overflow: hidden; }
+.cmdk.open { display: block; }
+.cmdk__input { width: 100%; border: none; border-bottom: 1px solid var(--border); background: transparent; padding: 18px 20px; font-size: var(--fs-17); color: var(--text-1); font-family: var(--font-ui); }
+.cmdk__input:focus { outline: none; }
+.cmdk__input::placeholder { color: var(--text-3); }
+.cmdk__list { max-height: 360px; overflow-y: auto; padding: 8px; }
+.cmdk__group { font-size: var(--fs-12); font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px 6px; }
+.cmdk__item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); cursor: pointer; font-size: var(--fs-15); color: var(--text-1); }
+.cmdk__item .ico { width: 18px; height: 18px; color: var(--text-2); flex: none; }
+.cmdk__item .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.cmdk__item .hint { margin-left: auto; font-size: var(--fs-12); color: var(--text-3); }
+.cmdk__item[data-selected="true"], .cmdk__item:hover { background: var(--primary-soft); color: var(--primary); }
+.cmdk__item[data-selected="true"] .ico, .cmdk__item:hover .ico { color: var(--primary); }
+.cmdk__empty { padding: 28px; text-align: center; color: var(--text-3); font-size: var(--fs-14); }
+
+/* AI Panel & Chat */
+.ai-panel { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column; }
+.ai-panel__head { padding: 16px 18px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: var(--fs-15); display: flex; align-items: center; gap: 8px; }
+.ai-panel__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.ai-panel__out { padding: 16px 18px; min-height: 160px; font-family: var(--font-read); font-size: var(--fs-15); line-height: 1.7; color: var(--text-1); white-space: pre-wrap; }
+.ai-panel__out .placeholder { color: var(--text-2); }
+.ai-panel__actions { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--primary); vertical-align: text-bottom; animation: blink 1s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.chat { display: flex; flex-direction: column; gap: 16px; padding: 4px; }
+.chat__bubble { max-width: 78%; padding: 12px 16px; border-radius: var(--radius-lg); font-size: var(--fs-15); line-height: 1.6; }
+.chat__bubble--user { align-self: flex-end; background: var(--primary); color: var(--on-primary); border-bottom-right-radius: var(--radius-sm); }
+.chat__bubble--assistant { align-self: flex-start; background: var(--bg-elev); border: 1px solid var(--border); color: var(--text-1); border-bottom-left-radius: var(--radius-sm); }
+.chat__meta { font-size: var(--fs-12); color: var(--text-3); margin-bottom: 4px; }
+.chat__cost { font-size: var(--fs-12); color: var(--text-3); margin-top: 6px; font-family: var(--font-mono); }
+
+/* Context Chip */
+.ctx-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--brand-100); color: var(--brand-700); border: 1px solid var(--brand-200); border-radius: var(--radius-full); padding: 4px 6px 4px 12px; font-size: var(--fs-13); font-weight: 500; }
+[data-theme="dark"] .ctx-chip { background: var(--brand-500); color: #fff; border-color: var(--brand-600); }
+.ctx-chip button { border: none; background: rgba(0,0,0,.06); color: inherit; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.ctx-chip button svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; }
+[data-theme="dark"] .ctx-chip button { background: rgba(255,255,255,.18); }
+
+/* AI Floating Bar（编辑器选中浮条） */
+.ai-floating-bar { position: absolute; display: none; background: var(--bg-elev); box-shadow: var(--shadow-md); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; gap: 2px; z-index: var(--z-dropdown); }
+.ai-floating-bar.open { display: flex; }
+.ai-floating-bar button { border: none; background: transparent; color: var(--text-1); font-size: var(--fs-13); font-weight: 500; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; }
+.ai-floating-bar button:hover { background: var(--bg-hover); }
+
+/* ============================================================
+   7. 领域组件 & 业务屏
+   ============================================================ */
+/* 小说创作子导航 */
+.novel-sub { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: var(--space-24); overflow-x: auto; }
+.novel-sub__item { padding: 10px 14px; font-size: var(--fs-14); font-weight: 500; color: var(--text-2); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color .12s ease; background: none; border-top: none; border-left: none; border-right: none; }
+.novel-sub__item:hover { color: var(--text-1); }
+.novel-sub__item.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* 项目卡 / 快捷入口 */
+.project-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.project-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 12px; cursor: pointer; transition: box-shadow .18s ease; position: relative; }
+.project-card:hover { box-shadow: var(--shadow-md); }
+.project-card .pc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.project-card .pc-title { font-size: var(--fs-17); font-weight: 600; }
+.project-card .pc-meta { font-size: var(--fs-13); color: var(--text-2); margin-top: 2px; }
+.quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.quick-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; cursor: pointer; transition: box-shadow .18s ease, transform .18s ease; }
+.quick-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.quick-card .qc-ico { width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; }
+.quick-card .qc-ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.quick-card .qc-title { font-size: var(--fs-15); font-weight: 600; }
+.quick-card .qc-sub { font-size: var(--fs-12); color: var(--text-2); }
+
+/* 7 维进度 */
+.dim-row { display: grid; grid-template-columns: 120px 1fr 48px; align-items: center; gap: 12px; padding: 9px 0; }
+.dim-row .dim-name { font-size: var(--fs-14); color: var(--text-1); }
+.dim-row .dim-val { font-size: var(--fs-13); color: var(--text-2); text-align: right; font-family: var(--font-mono); }
+
+/* 行菜单（书库 7 项） */
+.row-menu { position: relative; }
+.row-menu__btn { border: none; background: transparent; cursor: pointer; width: 32px; height: 32px; border-radius: var(--radius-md); color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; }
+.row-menu__btn:hover { background: var(--bg-hover); }
+.row-menu__btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.row-menu__pop { position: absolute; right: 0; top: calc(100% + 4px); background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); min-width: 168px; padding: 6px; z-index: var(--z-dropdown); display: none; }
+.row-menu__pop.open { display: block; }
+.row-menu__item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-sm); font-size: var(--fs-14); color: var(--text-1); cursor: pointer; width: 100%; border: none; background: transparent; text-align: left; }
+.row-menu__item:hover { background: var(--bg-hover); }
+.row-menu__item svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; color: var(--text-2); }
+.row-menu__sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* Stepper（创作阶段） */
+.stepper { display: flex; align-items: center; gap: 0; flex-wrap: wrap; }
+.stepper__node { display: flex; align-items: center; gap: 10px; }
+.stepper__dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); font-size: var(--fs-12); font-weight: 600; flex: none; }
+.stepper__dot svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+.stepper__dot.done { background: var(--status-verified-soft); color: var(--status-verified); border-color: transparent; }
+.stepper__dot.current { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+.stepper__dot.todo { color: var(--text-3); }
+.stepper__label { font-size: var(--fs-14); color: var(--text-1); }
+.stepper__line { width: 40px; height: 1px; background: var(--border); flex: none; }
+@media (max-width: 640px) { .stepper__line { width: 20px; } }
+
+/* Segmented */
+.segmented { display: inline-flex; background: var(--bg-hover); border-radius: var(--radius-md); padding: 3px; gap: 2px; }
+.segmented__item { border: none; background: transparent; color: var(--text-2); font-size: var(--fs-14); font-weight: 500; padding: 6px 14px; border-radius: var(--radius-sm); cursor: pointer; }
+.segmented__item[aria-pressed="true"] { background: var(--bg-elev); color: var(--text-1); box-shadow: var(--shadow-sm); }
+
+/* Pager */
+.pager { display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 14px 16px; }
+
+/* 三栏编辑器 */
+.editor-shell { display: grid; grid-template-columns: 1fr 3fr 2fr; gap: 20px; align-items: start; }
+.editor-col { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.editor-col__head { padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: var(--fs-15); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.outline-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: var(--fs-14); color: var(--text-1); cursor: pointer; border-bottom: 1px solid var(--border); }
+.outline-item:last-child { border-bottom: none; }
+.outline-item:hover { background: var(--bg-hover); }
+.outline-item.active { background: var(--primary-soft); color: var(--primary); }
+.outline-item .num { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-3); min-width: 28px; }
+.editor-pane { padding: 22px; min-height: 460px; position: relative; }
+.editor-text { width: 100%; min-height: 420px; border: 0; background: transparent; color: var(--text-1); font-family: var(--font-read); font-size: var(--fs-17); line-height: var(--lh-relaxed); resize: vertical; }
+.editor-text:focus { outline: none; }
+.editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+
+/* Drawer / Modal */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: var(--z-modal); display: none; }
+.scrim.open { display: block; }
+[data-theme="dark"] .scrim { background: rgba(0,0,0,.5); }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 92vw; background: var(--bg-elev); border-left: 1px solid var(--border); box-shadow: var(--shadow-md); transform: translateX(100%); transition: transform .26s var(--ease-standard); z-index: var(--z-modal); display: flex; flex-direction: column; }
+.drawer.open { transform: translateX(0); }
+.drawer__head { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.drawer__body { padding: 22px; overflow-y: auto; flex: 1; }
+.drawer__foot { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+
+/* Toast */
+.toast-wrap { position: fixed; right: 24px; bottom: 24px; z-index: var(--z-toast); display: flex; flex-direction: column; gap: 10px; align-items: flex-end; pointer-events: none; }
+.toast { background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow-md); border-radius: var(--radius-md); padding: 12px 16px; font-size: var(--fs-14); color: var(--text-1); display: flex; align-items: center; gap: 10px; animation: rise .2s ease; border-left: 2px solid var(--text-3); max-width: 360px; }
+.toast--success { border-left-color: var(--success); }
+.toast--warning { border-left-color: var(--warning); }
+.toast--danger { border-left-color: var(--danger); }
+.toast--info { border-left-color: var(--info); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* 移动端手机外框 */
+.phone { width: 380px; max-width: 100%; margin: 0 auto; border: 10px solid var(--text-1); border-radius: 40px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow-lg); position: relative; }
+.phone__screen { height: 680px; overflow-y: auto; display: flex; flex-direction: column; }
+.phone__top { height: 44px; display: flex; align-items: center; justify-content: center; font-size: var(--fs-13); color: var(--text-2); border-bottom: 1px solid var(--border); }
+.phone__body { flex: 1; padding: 16px; overflow-y: auto; }
+.phone__tabbar { display: flex; border-top: 1px solid var(--border); background: var(--bg-elev); }
+.phone__tab { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: var(--text-2); background: none; border: none; }
+.phone__tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.phone__tab span { font-size: 11px; font-weight: 500; }
+.phone__tab.active { color: var(--primary); }
+.m-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 12px; min-height: 44px; display: flex; align-items: center; gap: 12px; }
+.m-card .mc-main { flex: 1; min-width: 0; }
+.m-card .mc-title { font-size: var(--fs-15); font-weight: 600; }
+.m-card .mc-sub { font-size: var(--fs-12); color: var(--text-2); margin-top: 2px; }
+
+/* 配置清单（系统设置） */
+.cfg-list { display: flex; flex-direction: column; }
+.cfg-row { display: flex; align-items: center; gap: 14px; padding: 16px 4px; border-bottom: 1px solid var(--border); }
+.cfg-row:last-child { border-bottom: none; }
+.cfg-row .cfg-main { flex: 1; min-width: 0; }
+.cfg-row .cfg-name { font-size: var(--fs-15); font-weight: 500; }
+.cfg-row .cfg-sub { font-size: var(--fs-13); color: var(--text-2); margin-top: 2px; }
+
+/* 上传拖拽区 */
+.dropzone { border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg); padding: 36px 24px; text-align: center; color: var(--text-2); background: var(--bg-subtle); transition: border-color .15s ease, background .15s ease; cursor: pointer; }
+.dropzone:hover, .dropzone.drag { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.dropzone svg { width: 32px; height: 32px; stroke: currentColor; fill: none; stroke-width: 1.4; margin-bottom: 8px; }
+
+/* 雷达图容器 */
+.review-wrap { display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .review-wrap { grid-template-columns: 1fr; } }
+.radar-legend { display: flex; flex-direction: column; gap: 10px; }
+.radar-legend .lg { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--fs-14); padding: 8px 0; border-bottom: 1px solid var(--border); }
+.radar-legend .lg:last-child { border-bottom: none; }
+.radar-legend .lg .num { font-family: var(--font-mono); color: var(--text-2); }
+
+/* 通用网格 */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.row-flex { display: flex; align-items: center; gap: 12px; }
+.wrap { flex-wrap: wrap; }
+.mt-8 { margin-top: 8px; } .mt-16 { margin-top: 16px; } .mt-24 { margin-top: 24px; }
+.mb-16 { margin-bottom: 16px; } .mb-24 { margin-bottom: 24px; }
+.flex-1 { flex: 1; min-width: 0; }
+.text-right { text-align: right; }
+.gap-8 { gap: 8px; } .gap-12 { gap: 12px; } .gap-16 { gap: 16px; }
+
+/* ============================================================
+   8. Responsive
+   ============================================================ */
+@media (max-width: 1024px) {
+  .app-shell { grid-template-columns: 64px 1fr; }
+  .app-shell:not(.collapsed) .sidebar .brand .wordmark,
+  .app-shell:not(.collapsed) .nav-item .txt,
+  .app-shell:not(.collapsed) .nav-item .chev,
+  .app-shell:not(.collapsed) .nav-group-label,
+  .app-shell:not(.collapsed) .nav-sub,
+  .app-shell:not(.collapsed) .collapse-btn .txt { display: none; }
+  .app-shell:not(.collapsed) .nav-item { justify-content: center; }
+  .app-shell:not(.collapsed) .sidebar .brand { justify-content: center; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .project-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .quick-grid { grid-template-columns: repeat(2, 1fr); }
+  .editor-shell { grid-template-columns: 1fr; }
+  .editor-col--left, .ai-panel--right { display: none; }
+}
+@media (max-width: 640px) {
+  .app-shell, .app-shell.collapsed { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); transition: transform .25s var(--ease-standard); z-index: var(--z-modal); width: 240px; padding: 18px 14px; }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar .brand .wordmark, .nav-item .txt, .nav-item .chev, .nav-group-label, .nav-sub, .collapse-btn .txt { display: block !important; }
+  .nav-item { justify-content: flex-start !important; }
+  .hamburger { display: flex; }
+  .cmdk-trigger { min-width: 0; }
+  .cmdk-trigger .label-txt { display: none; }
+  .content { padding: 24px 16px 56px; }
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .quick-grid { grid-template-columns: 1fr 1fr; }
+  .page-header h1 { font-size: var(--fs-28); }
+  .topbar { padding: 0 14px; }
+  .dim-row { grid-template-columns: 96px 1fr 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+/* ============================================================
+   9. 第 2 轮打磨新增样式（P0-3 / P0-1 / P2-2）
+   ============================================================ */
+/* 顶栏面包屑（P0-3） */
+.topbar-breadcrumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-15); }
+.topbar-breadcrumb .crumb { white-space: nowrap; }
+.topbar-breadcrumb .crumb--parent { color: var(--text-3); cursor: pointer; }
+.topbar-breadcrumb .crumb--parent:hover { color: var(--text-2); }
+.topbar-breadcrumb .crumb--current { color: var(--text-1); font-weight: 600; }
+.topbar-breadcrumb .crumb-sep { color: var(--text-3); }
+
+/* 伏笔看板（P0-1 · 对应设计系统 §6.6 .foreshadowing-board） */
+.foreshadowing-board { display: block; }
+.fs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.fs-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+.fs-head { display: flex; align-items: center; gap: 8px; }
+.fs-hook { font-weight: 600; font-size: var(--fs-15); flex: 1; min-width: 0; }
+.fs-type { display: flex; gap: 8px; }
+.fs-flow { display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); color: var(--text-2); flex-wrap: wrap; }
+.fs-ch { font-family: var(--font-mono); }
+.fs-arrow { color: var(--text-3); }
+.fsgraph-svg { display: block; }
+@media (max-width: 640px) { .fs-grid { grid-template-columns: 1fr; } }
+
+/* 移动端上下文与触控反馈（P2-2） */
+.m-section { font-size: var(--fs-13); font-weight: 600; color: var(--text-2); margin: 2px 0 10px; letter-spacing: .01em; }
+.m-card[tabindex="0"] { cursor: pointer; }
+.m-card:active { background: var(--bg-hover); }
+.m-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+</style>
+</head>
+<body>
+
+<!-- ============================ 应用外壳 ============================ -->
+<div class="app-shell" id="appShell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="starlume-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.4 4.8 2.2 6.6 7 7-4.8.4-6.6 2.2-7 7-.4-4.8-2.2-6.6-7-7 4.8-.4 6.6-2.2 7-7z"/></svg>
+      </span>
+      <span class="wordmark">Starlume <span class="ai">AI</span></span>
+    </div>
+    <nav class="nav" id="nav"><!-- nav injected --></nav>
+    <div class="sidebar-foot">
+      <button class="collapse-btn" id="collapseBtn" aria-label="折叠侧栏">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></span>
+        <span class="txt">折叠侧栏</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="left">
+        <button class="icon-btn hamburger" id="hamburger" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+        <nav class="topbar-breadcrumb" id="breadcrumb" aria-label="面包屑"></nav>
+      </div>
+      <div class="actions">
+        <button class="cmdk-trigger" id="cmdkTrigger" aria-label="打开命令面板">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+          <span class="label-txt">搜索或输入命令…</span>
+          <span class="kbd">⌘K</span>
+        </button>
+        <button class="btn btn--primary btn--sm" id="newBtn">＋ 新建</button>
+        <button class="icon-btn" id="themeBtn" aria-label="切换主题" title="切换浅色 / 暗色">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+        </button>
+        <button class="avatar-btn" id="avatarBtn" aria-label="账户菜单">
+          <span class="avatar avatar--lg">徐</span>
+        </button>
+      </div>
+    </header>
+    <main class="content" id="content"><!-- view injected --></main>
+  </div>
+</div>
+
+<!-- ============================ 命令面板 ⌘K ============================ -->
+<div class="cmdk-scrim" id="cmdkScrim"></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="命令面板">
+  <input class="cmdk__input" id="cmdkInput" placeholder="搜索页面、功能或执行命令…" autocomplete="off" />
+  <div class="cmdk__list" id="cmdkList"></div>
+</div>
+
+<!-- ============================ 抽屉 / 浮层 ============================ -->
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="drawer__head">
+    <div>
+      <div style="font-size:var(--fs-20);font-weight:600;" id="drawerTitle">详情</div>
+      <div style="font-size:var(--fs-13);color:var(--text-2);margin-top:4px;" id="drawerSub"></div>
+    </div>
+    <button class="icon-btn" id="drawerClose" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="drawer__body" id="drawerBody"></div>
+  <div class="drawer__foot" id="drawerFoot"></div>
+</div>
+
+<!-- ============================ Toast ============================ -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- 头像下拉 -->
+<div class="scrim" id="avatarScrim"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Starlume AI · 平台级原型脚本
+   - hash 路由（可深链）+ 侧栏/顶栏/⌘K/主题/抽屉/Toast
+   - 内置 MOCK（严格对齐后端 data 结构），标注「演示数据」
+   - 四态状态（✅🧪⚠️❌）+ 演示角标，禁止伪装
+   ============================================================ */
+
+/* ---------------- 0. 工具 ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const delay = (ms) => new Promise(r => setTimeout(r, ms));
+function fmtWords(n) { if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + '万字'; return n.toLocaleString('zh-CN') + ' 字'; }
+function fmtNum(n) { return n.toLocaleString('zh-CN'); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m])); }
+function greet() { const h = new Date().getHours(); if (h < 6) return '夜深了'; if (h < 12) return '早上好'; if (h < 14) return '中午好'; if (h < 18) return '下午好'; return '晚上好'; }
+
+/* ---------------- 1. 图标 ---------------- */
+const I = {
+  console: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>',
+  copilot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 9 9 0 0 1-4-1L3 21l1.5-5.5a8.5 8.5 0 1 1 16.5-4z"/></svg>',
+  appcenter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  novel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  hotspot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2s4 4 4 8a4 4 0 0 1-8 0c0-1 .5-2 1-3M12 22a7 7 0 0 0 7-7M12 22a7 7 0 0 1-7-7"/></svg>',
+  agent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M9 16h6"/></svg>',
+  skill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>',
+  plugin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7a3 3 0 0 0-6 0v3a3 3 0 0 0-2 5 3 3 0 0 0 5 2 3 3 0 0 0 6 0 3 3 0 0 0 2-5 3 3 0 0 0-5-2V7z"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 2.6 14H2.5a2 2 0 0 1 0-4h.1A1.6 1.6 0 0 0 4.6 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 2.6V2.5a2 2 0 0 1 4 0v.1A1.6 1.6 0 0 0 17 4.6a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a2 2 0 0 1 0 4h-.1z"/></svg>',
+  mobile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+  scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M3 12h18"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2s4 4 4 8a4 4 0 0 1-8 0c0-1 .5-2 1-3M12 22a7 7 0 0 0 7-7"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',
+  open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>',
+  version: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M20 7H9M20 17H9"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5z"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>',
+  task: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg>',
+  exp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9M21 3v6h-6"/></svg>'
+};
+
+/* ---------------- 2. 导航配置（IA §1.1 一级 10 项） ---------------- */
+const NAV = [
+  { href: '#/console', label: '控制台', icon: I.console },
+  { href: '#/copilot', label: 'AI 助手', icon: I.copilot },
+  { href: '#/appcenter', label: 'App Center', icon: I.appcenter },
+  { href: '#/novel', label: '小说创作', icon: I.novel, sub: [
+      { href: '#/novel/dashboard', label: '工作台首页' },
+      { href: '#/novel/ranking', label: '扫榜中心' },
+      { href: '#/novel/library', label: '书库管理' },
+      { href: '#/novel/editor', label: '三栏编辑器' },
+      { href: '#/novel/progress', label: '进度任务中心' },
+      { href: '#/novel/review', label: '审核中心' },
+      { href: '#/novel/foreshadow', label: '伏笔看板' },
+      { href: '#/novel/inspiration', label: '灵感生成', icon: I.spark }
+  ] },
+  { href: '#/hotspot', label: '热点中心', icon: I.hotspot },
+  { href: '#/versions', label: '版本管理', icon: I.version },
+  { href: '#/agent', label: 'Agent 中心', icon: I.agent },
+  { href: '#/skill', label: 'Skill 中心', icon: I.skill },
+  { href: '#/plugin', label: 'Plugin 中心', icon: I.plugin },
+  { href: '#/settings', label: '系统设置', icon: I.settings },
+  { href: '#/mobile', label: '移动端', icon: I.mobile }
+];
+const TITLE = {
+  '#/console': '控制台', '#/copilot': 'AI 助手', '#/appcenter': 'App Center',
+  '#/novel/inspiration': '灵感生成',
+  '#/novel': '小说创作', '#/novel/dashboard': '小说工作台', '#/novel/ranking': '扫榜中心',
+  '#/novel/library': '书库管理', '#/novel/editor': '三栏编辑器', '#/novel/progress': '进度任务中心',
+  '#/novel/review': '审核中心', '#/novel/foreshadow': '伏笔看板', '#/hotspot': '热点中心', '#/agent': 'Agent 中心', '#/versions': '版本管理',
+  '#/skill': 'Skill 中心', '#/plugin': 'Plugin 中心', '#/settings': '系统设置', '#/mobile': '移动端'
+};
+
+/* ---------------- 3. 内置 MOCK（严格对齐后端 data 结构 · 演示数据） ---------------- */
+const MOCK = {
+  user: { name: '徐湘阳', email: 'jxianyang@starlume.ai' },
+  stats: { ai_calls: 18432, content_count: 1264, cost_cny: 326.4, tokens: 9.8e6 },
+  projects: [
+    { id: 'p_01', title: '都市透视眼', genre: '都市', status: '进行中', progress: 78, updated_at: '2026-07-20', words: 452000, chapters: 320 },
+    { id: 'p_02', title: '剑破九天', genre: '仙侠', status: '进行中', progress: 92, updated_at: '2026-07-21', words: 886000, chapters: 612 },
+    { id: 'p_03', title: '重生之商界巨擘', genre: '都市', status: '已完成', progress: 100, updated_at: '2026-07-18', words: 1203000, chapters: 980 },
+    { id: 'p_04', title: '夜色温柔', genre: '言情', status: '进行中', progress: 41, updated_at: '2026-07-19', words: 321000, chapters: 210 }
+  ],
+  tasks: [
+    { id: 't1', name: '《都市透视眼》第 18 卷大纲', assignee: '大纲 Agent', state: 'verified', note: '已验收 · 真实产出' },
+    { id: 't2', name: '热点选题「废土开超市」成书', assignee: '选题 Agent', state: 'wip', note: '声明式待验收 · 后端已接线' },
+    { id: 't3', name: '《剑破九天》角色弧线补齐', assignee: '人设 Agent', state: 'stub', note: '前端假/缺，需接回真后端' },
+    { id: 't4', name: '自定义 DAG 编排执行', assignee: '编排引擎', state: 'missing', note: '自定义 DAG 未接执行器（501）' }
+  ],
+  sources: [
+    { key: 'fanqie', name: '番茄小说', enabled: true, status: 'ok', confidence: 0.92 },
+    { key: 'qidian', name: '起点中文网', enabled: true, status: 'ok', confidence: 0.95 },
+    { key: 'jjwxc', name: '晋江文学城', enabled: true, status: 'ok', confidence: 0.88 },
+    { key: 'zongheng', name: '纵横中文网', enabled: false, status: 'pending', confidence: 0 }
+  ],
+  topics: [
+    { id: 't_01', title: '我在废土开超市', heat: 98234, source: '番茄小说', genre: '末世', conf: 0.91 },
+    { id: 't_02', title: '满级大佬穿成小可怜', heat: 87650, source: '晋江文学城', genre: '言情', conf: 0.89 },
+    { id: 't_03', title: '玄学大佬靠摆摊暴富', heat: 76543, source: '起点中文网', genre: '都市', conf: 0.86 },
+    { id: 't_04', title: '诡异副本：我即规则', heat: 70120, source: '起点中文网', genre: '悬疑', conf: 0.83 }
+  ],
+  tenLayer: [
+    { layer: '赛道容量', score: 82 }, { layer: '竞争激烈度', score: 64 }, { layer: '读者付费意愿', score: 88 },
+    { layer: '题材生命周期', score: 71 }, { layer: '同人延展性', score: 59 }, { layer: '改编潜力', score: 76 },
+    { layer: '检索热度', score: 91 }, { layer: '社媒声量', score: 68 }, { layer: '政策合规', score: 94 },
+    { layer: '作者匹配度', score: 73 }
+  ],
+  books: [
+    { id: 'b_01', title: '都市透视眼', author: '徐湘阳', status: '连载中', words: 452000, chapters: 320, updated_at: '2026-07-20' },
+    { id: 'b_02', title: '剑破九天', author: '徐湘阳', status: '连载中', words: 886000, chapters: 612, updated_at: '2026-07-21' },
+    { id: 'b_03', title: '重生之商界巨擘', author: '徐湘阳', status: '已完结', words: 1203000, chapters: 980, updated_at: '2026-07-18' },
+    { id: 'b_04', title: '夜色温柔', author: '徐湘阳', status: '连载中', words: 321000, chapters: 210, updated_at: '2026-07-19' },
+    { id: 'b_05', title: '末世：我有一座安全屋', author: '徐湘阳', status: '连载中', words: 567000, chapters: 401, updated_at: '2026-07-17', demo: true },
+    { id: 'b_06', title: '医路青云', author: '徐湘阳', status: '暂停', words: 289000, chapters: 188, updated_at: '2026-07-15' }
+  ],
+  chapters: ['初入江湖', '夜遇故人', '密信风波', '山雨欲来', '决战之巅', '尘埃落定'],
+  dimensions: [
+    { name: '节奏张力', v: 86 }, { name: '人物弧光', v: 74 }, { name: '世界观自洽', v: 81 },
+    { name: '情绪浓度', v: 69 }, { name: '文笔质感', v: 78 }, { name: '设定密度', v: 72 }, { name: '市场契合', v: 83 }
+  ],
+  hotspots: [
+    { id: 'h1', title: '「电子木鱼」式解压内容走红', heat: 128400, source: '微博', trend: 'up', conf: 0.84 },
+    { id: 'h2', title: '职场逆袭短剧单日播放破亿', heat: 110230, source: '抖音', trend: 'up', conf: 0.79 },
+    { id: 'h3', title: '怀旧港风穿搭话题发酵', heat: 87320, source: '小红书', trend: 'flat', conf: 0.71 }
+  ],
+  modules: [
+    { id: 'm1', name: '小说创作', desc: '选题 / 大纲 / 写作 / 审核全链路', installed: true, endpoint: '/api/v1/modules' },
+    { id: 'm2', name: '内容创作', desc: '短篇 / 自媒体 / 视频脚本', installed: true, endpoint: '/api/v1/modules' },
+    { id: 'm3', name: '热点分析', desc: '多平台热点采编与选题挖掘', installed: true, endpoint: '/api/v1/modules' },
+    { id: 'm4', name: '知识库检索', desc: '向量检索与素材沉淀', installed: false, endpoint: '/api/v1/modules' },
+    { id: 'm5', name: '出海翻译', desc: '本地化与多平台分发', installed: false, endpoint: '/api/v1/modules' }
+  ],
+  agents: [
+    { id: 'a1', name: '选题 Agent', status: 'active', runs: 42 },
+    { id: 'a2', name: '大纲 Agent', status: 'active', runs: 38 },
+    { id: 'a3', name: '润色 Agent', status: 'idle', runs: 12 }
+  ],
+  skills: [
+    { id: 's1', name: '续写', installed: true, execs: 210 },
+    { id: 's2', name: '去 AI 味', installed: true, execs: 156 },
+    { id: 's3', name: '爆款标题', installed: false, execs: 0 }
+  ],
+  plugins: [
+    { id: 'p1', name: '番茄分发插件', enabled: true, status: 'ok' },
+    { id: 'p2', name: '起点同步插件', enabled: false, status: 'ok' },
+    { id: 'p3', name: '微信读书导出', enabled: true, status: 'wip' }
+  ],
+  configChecklist: [
+    { name: 'AI 设置 · API Key（BYOK）', sub: '密钥经 Header 传递，不落库明文', status: 'verified' },
+    { name: 'AI 设置 · 模型路由', sub: 'model_routes · 默认模型 / 启停', status: 'verified' },
+    { name: 'AI 设置 · 参数', sub: '温度 / Top-p / 最大 token / 超时', status: 'verified' },
+    { name: 'AI 设置 · Token 限制', sub: '单请求 / 日级额度', status: 'verified' },
+    { name: 'AI 设置 · 成本控制', sub: '/admin/budgets + ai_calls', status: 'verified' },
+    { name: '账户', sub: '个人资料 / 邮箱 / 订阅套餐', status: 'verified' },
+    { name: '工作空间', sub: 'projects / project_members', status: 'verified' },
+    { name: '权限', sub: 'NOVELCRAFT_ADMIN_EMAILS / 角色', status: 'verified' },
+    { name: '插件', sub: '已装插件 / 启用开关 / 配置', status: 'stub' },
+    { name: '备份', sub: 'pg_dump 策略 / 保留份数', status: 'verified' },
+    { name: '通知', sub: '渠道 / 频率 / 事件订阅', status: 'stub' },
+    { name: '平台连接', sub: 'platform_accounts · Fernet 加密', status: 'verified' },
+    { name: '主题', sub: '浅色 / 暗色切换 · data-theme', status: 'verified' }
+  ]
+};
+const MOCK_AI = {
+  '续写': '门外的脚步声停了。短暂的静默之后，传来三下轻叩，像是某种暗号。他指尖一顿，没有立刻去开，而是先吹灭了桌上的灯。',
+  '改写': '雨在窗外织成一张密密的网。他垂下眼，将信纸折成方胜，贴身收好。门外的脚步声停了，又起，像一句欲言又止的话。',
+  '润色': '夜色像被打湿的墨，沿着窗棂缓缓淌下来。他收回目光，把那封信折好，放进贴近心口的口袋——有些话，不必说出口。',
+  '扩写': '那一夜的雨来得突兀。先是檐角滴答两声，继而连成线，最后化作倾盆。屋内灯火昏黄，把他的影子拉得很长，投在斑驳的墙上，像一头蛰伏的兽。',
+  '去AI味': '雨下得不大，但很黏人。他把信塞进里衣，没再去看窗外那个人，只把灯拧暗了些。'
+};
+
+/* ---------------- 4. 状态 ---------------- */
+const STATE = { view: '#/console', stopStream: null, selHandler: null, gen: 0 };
+
+/* ---------------- 5. 通用渲染片段 ---------------- */
+function badge4(state, text) {
+  const map = { verified: ['badge--verified', '✅', '已验收'], wip: ['badge--wip', '🧪', '待验收'], stub: ['badge--stub', '⚠️', '需接回'], missing: ['badge--missing', '❌', '待建'] };
+  const m = map[state] || map.stub;
+  return `<span class="badge ${m[0]}"><span class="bdot"></span>${m[1]} ${text || m[2]}</span>`;
+}
+function demoBadge(text) { return `<span class="badge badge--demo">${text || '演示数据'}</span>`; }
+function skeleton(n, w) { let h = ''; for (let i = 0; i < n; i++) h += `<div class="skeleton" style="height:14px;width:${w ? w[i % w.length] : [92,80,96,70,88][i % 5]}%;margin:8px 0;"></div>`; return h; }
+function stateEmpty(title, desc, action) { return `<div class="state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v13H3zM3 7l2-3h14l2 3M9 12h6"/></svg><div class="t">${esc(title)}</div><div class="d">${esc(desc)}</div>${action || ''}</div>`; }
+function stateLoading(text) { return `<div class="state"><div class="spinner"></div><div class="d">${esc(text || '加载中…')}</div></div>`; }
+
+/* ============================================================
+   6. 视图渲染
+   ============================================================ */
+function versionTreeView(opts) {
+  const versions = [
+    { id: 'v1', name: 'v1.0 初稿', branch: 'draft', state: 'verified', note: '2026-03-12 创建' },
+    { id: 'v2', name: 'v1.1 修订', branch: 'draft', state: 'verified', note: '2026-04-02 完成' },
+    { id: 'v5', name: 'v2.0 草稿', branch: 'draft', state: 'stub', note: '进行中' },
+    { id: 'v3', name: 'v1.2 内测', branch: 'beta', state: 'wip', note: '2026-05-20 灰度' },
+    { id: 'v6', name: 'v2.0 预发', branch: 'beta', state: 'missing', note: '待建' },
+    { id: 'v4', name: 'v1.2 发布', branch: 'publish', state: 'verified', note: '2026-05-28 全量' }
+  ];
+  const pos = { v1: { x: 120, y: 50 }, v2: { x: 120, y: 120 }, v5: { x: 120, y: 270 }, v3: { x: 330, y: 190 }, v6: { x: 330, y: 330 }, v4: { x: 540, y: 240 } };
+  const edges = [['v1','v2'],['v2','v3'],['v3','v4'],['v3','v6'],['v5','v3']];
+  const sc = { verified: 'var(--status-verified)', wip: 'var(--status-wip)', stub: 'var(--status-stub)', missing: 'var(--status-missing)' };
+  const svg = `<svg class="vt-svg" viewBox="0 0 660 380" width="100%" role="img" aria-label="版本树：draft → beta → publish 分支演进">
+    ${edges.map(([a,b]) => `<line x1="${pos[a].x}" y1="${pos[a].y}" x2="${pos[b].x}" y2="${pos[b].y}" stroke="var(--border-strong)" stroke-width="1.5"/>`).join('')}
+    ${versions.map(v => `<g><circle cx="${pos[v.id].x}" cy="${pos[v.id].y}" r="20" fill="${sc[v.state]}" opacity="0.16"/><circle cx="${pos[v.id].x}" cy="${pos[v.id].y}" r="7" fill="${sc[v.state]}"/><text x="${pos[v.id].x}" y="${pos[v.id].y + 4}" text-anchor="middle" fill="var(--text-1)" font-size="9" font-weight="600">${esc(v.branch[0].toUpperCase())}</text><text x="${pos[v.id].x}" y="${pos[v.id].y + 38}" text-anchor="middle" fill="var(--text-2)" font-size="11">${esc(v.name)}</text></g>`).join('')}
+  </svg>`;
+  const moduleFilter = opts.global ? `
+    <div class="row-flex mb-16" style="gap:12px;align-items:flex-end;flex-wrap:wrap;">
+      <div class="field" style="min-width:240px;flex:1;"><label class="label">模块筛选</label>
+        <select class="select" id="verModule">
+          <option value="">全部模块（跨模块演示）</option>
+          <option>小说创作</option><option>内容创作</option><option>热点分析</option>
+          <option>Agent</option><option>Skill</option><option>Plugin</option><option>App Center</option>
+        </select>
+      </div>
+      <span class="badge badge--demo">跨模块占位</span>
+    </div>` : '';
+  return `
+    <div class="page-header"><div><h1>${esc(opts.title)}</h1><div class="sub">${esc(opts.sub)}</div></div></div>
+    <div class="demo-banner mb-16">${esc(opts.demo)}</div>
+    ${moduleFilter}
+    <div class="card card--flush mb-24" style="padding:16px;background:var(--bg-subtle);">${svg}</div>
+    <div class="section-title">版本节点</div>
+    <div class="card card--flush">
+      <table class="table">
+        <thead><tr><th>版本</th><th>分支</th><th>状态</th><th>说明</th></tr></thead>
+        <tbody>${versions.map(v => `<tr><td style="font-weight:600;">${esc(v.name)}</td><td class="dim">${esc(v.branch)}</td><td>${badge4(v.state)}</td><td class="dim" style="font-size:var(--fs-13);">${esc(v.note)}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+}
+function importModal(kind) {
+  const labels = { agent: 'Agent', skill: 'Skill', plugin: 'Plugin', app: 'App 模块' };
+  const targets = { agent: MOCK.agents, skill: MOCK.skills, plugin: MOCK.plugins, app: MOCK.modules };
+  const tgt = targets[kind] || MOCK.modules;
+  const label = labels[kind] || '模块';
+  const body = `
+    <div class="demo-banner mb-16">导入项为声明式待验收（🧪）：导入后默认标 🧪 + 演示数据，不伪装 ✅。</div>
+    <div class="field"><label class="label">① 本地拖拽导入</label>
+      <div class="dropzone" id="impDrop">${I.upload}<div style="font-weight:600;">拖拽 ${esc(label)} 包到此处</div><div style="font-size:var(--fs-13);margin-top:4px;">支持 .json / .zip · 原型演示</div></div>
+    </div>
+    <div class="field"><label class="label">② 从 URL 导入</label>
+      <input class="input" id="impUrl" placeholder="https://.../${esc(kind)}.json" />
+    </div>
+    <div class="field"><label class="label">③ 导入 JSON 文件</label>
+      <input class="input" type="file" id="impFile" accept=".json" />
+    </div>`;
+  const foot = `<button class="btn btn--ghost" onclick="closeDrawer()">取消</button><button class="btn btn--primary" id="impConfirm">确认导入</button>`;
+  openDrawer('导入 ' + label, '三种来源 · 导入后待验收', body, foot);
+  const dz = $('#impDrop');
+  ['dragover','dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+  ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+  dz.addEventListener('drop', () => { $('#impUrl').value = 'drag://' + label + '.json'; toast('已接收拖拽文件（原型演示）', 'success'); });
+  $('#impConfirm').onclick = () => {
+    const url = ($('#impUrl').value || '').trim();
+    const file = ($('#impFile').value || '').trim();
+    const name = url || (file ? file : (label + ' 导入项'));
+    tgt.unshift(makeImportItem(kind, name));
+    closeDrawer();
+    toast('已导入 ' + label + '（原型演示 · 🧪 待验收）', 'info');
+    render(location.hash);
+  };
+}
+function makeImportItem(kind, name) {
+  const id = 'imp_' + Date.now();
+  if (kind === 'agent') return { id, name: name || '导入的 Agent', status: 'idle', runs: 0, imported: true };
+  if (kind === 'skill') return { id, name: name || '导入的 Skill', installed: false, execs: 0, imported: true };
+  if (kind === 'plugin') return { id, name: name || '导入的插件', enabled: false, status: 'wip', imported: true };
+  return { id, name: name || '导入的 App 模块', desc: '导入的组合包（多 Agent + Skill + Plugin + 内容流）', installed: false, endpoint: '/api/v1/modules', imported: true };
+}
+const VIEWS = {
+  /* -------- 控制台 -------- */
+  async console(c) {
+    const gen = STATE.gen;
+    c.innerHTML = stateLoading('正在加载控制台…');
+    setTimeout(() => { if (STATE.gen !== gen) return; c.innerHTML = `
+      <div class="page-header">
+        <div><h1>控制台</h1><div class="sub">${greet()}，徐湘阳 · 你的 AI 创作全景</div></div>
+        <button class="btn btn--primary" data-nav="#/novel/editor">＋ 新建小说</button>
+      </div>
+
+      <div class="demo-banner mb-16">演示数据 · 仅用于原型评审，不进入生产</div>
+      <div class="stat-grid mb-24">
+        ${statCard('AI 调用次数', fmtNum(MOCK.stats.ai_calls), '本月 · 真实 /stats/overview')}
+        ${statCard('内容产出', fmtNum(MOCK.stats.content_count) + ' 篇', '章节 / 草稿 / 素材')}
+        ${statCard('调用成本', '¥ ' + MOCK.stats.cost_cny.toFixed(1), '本月 · 预算阈值 ¥500')}
+        ${statCard('Tokens 消耗', (MOCK.stats.tokens / 1e6).toFixed(1) + 'M', '累计 · 真实记账')}
+      </div>
+
+      <div class="section-title">成本趋势（近 7 日） <span class="badge badge--demo">演示数据</span></div>
+      <div class="card mb-24">
+        <svg viewBox="0 0 600 168" width="100%" style="display:block;" role="img" aria-label="近 7 日成本趋势柱状图">
+          <line x1="0" y1="140" x2="600" y2="140" stroke="var(--border)" stroke-width="1"/>
+          ${[38, 42, 35, 51, 47, 58, 53].map((v, i) => { const x = 24 + i * 82; const h = v / 60 * 120; return `<rect x="${x}" y="${140 - h}" width="44" height="${h}" rx="6" fill="var(--primary)" opacity="${(0.55 + i * 0.06).toFixed(2)}"/>`; }).join('')}
+          ${['一', '二', '三', '四', '五', '六', '日'].map((d, i) => `<text x="${24 + i * 82 + 22}" y="160" fill="var(--text-3)" font-size="11" text-anchor="middle">${d}</text>`).join('')}
+        </svg>
+        <div class="dim mt-8" style="font-size:var(--fs-12);">成本曲线来自 /admin/budgets + ai_calls（🧪 真实端点已修，样例数据为占位）。</div>
+      </div>
+
+      <div class="section-title">最近项目 <span class="badge badge--demo">演示数据</span></div>
+      <div class="project-grid mb-24">
+        ${MOCK.projects.slice(0, 4).map(p => `
+          <div class="project-card" data-nav="#/novel/editor" tabindex="0" role="button">
+            <div class="pc-top">
+              <div><div class="pc-title">${esc(p.title)}</div><div class="pc-meta">${esc(p.genre)} · 更新 ${p.updated_at} · ${fmtWords(p.words)}</div></div>
+              <span class="tag">${esc(p.status)}</span>
+            </div>
+            <div class="row-flex"><div class="progress flex-1"><i style="width:${p.progress}%"></i></div><span class="mono dim" style="font-size:var(--fs-13);">${p.progress}%</span></div>
+          </div>`).join('')}
+      </div>
+
+      <div class="section-title">进行中任务 <span class="badge badge--demo">演示数据</span></div>
+      <div class="card mb-24">
+        ${MOCK.tasks.slice(0, 3).map(t => `
+          <div class="row-flex" style="padding:14px 0;border-bottom:1px solid var(--border);">
+            <div class="flex-1"><div style="font-weight:600;font-size:var(--fs-15);">${esc(t.name)}</div><div class="dim" style="font-size:var(--fs-13);margin-top:2px;">${esc(t.assignee)} · ${esc(t.note)}</div></div>
+            ${badge4(t.state)}
+          </div>`).join('')}
+      </div>
+
+      <div class="grid-2 mb-24">
+        <div class="card" data-nav="#/copilot" style="cursor:pointer;">
+          <div class="row-flex" style="justify-content:space-between;">
+            <div class="row-flex gap-12"><span class="quick-card" style="padding:0;box-shadow:none;background:var(--primary-soft);"><span class="qc-ico">${I.copilot}</span></span><div><div style="font-weight:600;">AI 助手速达</div><div class="dim" style="font-size:var(--fs-13);">直接对话 · 挂载项目上下文</div></div></div>
+            <span class="qc-ico" style="background:transparent;color:var(--text-3);">${I.arrow}</span>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-weight:600;margin-bottom:12px;">创作状态 · 7 维进度</div>
+          ${MOCK.dimensions.slice(0, 5).map(d => `
+            <div class="dim-row"><span class="dim-name">${esc(d.name)}</span><div class="progress"><i style="width:${d.v}%"></i></div><span class="dim-val">${d.v}</span></div>`).join('')}
+          <div class="dim" style="font-size:var(--fs-12);margin-top:8px;">查看完整 7 维 → <a data-nav="#/novel/review" style="cursor:pointer;">审核中心</a></div>
+        </div>
+      </div>
+
+      <div class="section-title">快捷入口</div>
+      <div class="quick-grid">
+        ${quickCard(I.scan, '扫榜中心', '洞察多平台榜单', '#/novel/ranking')}
+        ${quickCard(I.book, '书库管理', '全部作品与草稿', '#/novel/library')}
+        ${quickCard(I.plus, '新建小说', '从选题到成书', '#/novel/editor')}
+        ${quickCard(I.flame, '热点中心', '追踪实时热点', '#/hotspot')}
+      </div>
+
+      <div class="section-title">模块健康度 <span class="badge badge--demo">演示数据</span></div>
+      <div class="grid-3 mb-24">
+        ${[
+          ['小说创作', 'verified', '正常'],
+          ['内容创作', 'verified', '正常'],
+          ['热点分析', 'wip', '采集中'],
+          ['Agent', 'wip', '待验收'],
+          ['Skill', 'wip', '待验收'],
+          ['Plugin', 'stub', '只读'],
+          ['App Center', 'verified', '已连接']
+        ].map(([n, s, t]) => `
+          <div class="card row-flex" style="justify-content:space-between;align-items:center;">
+            <div><div style="font-weight:600;font-size:var(--fs-15);">${esc(n)}</div><div class="dim" style="font-size:var(--fs-13);">${esc(t)}</div></div>
+            ${badge4(s)}
+          </div>`).join('')}
+      </div>
+
+      <div class="section-title">系统级指标 <span class="badge badge--demo">演示数据</span></div>
+      <div class="stat-grid mb-24">
+        ${statCard('存储占用', '38.2 GB', '对象存储 · 演示')}
+        ${statCard('API 调用量', fmtNum(MOCK.stats.ai_calls) + ' / 日', '平台全局 · 演示')}
+        ${statCard('Agent 运行数', '3', '当前活跃 · 演示')}
+      </div>`;
+    }, 180);
+  },
+
+  /* -------- AI 助手 Copilot -------- */
+  async copilot(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>AI 助手 Copilot</h1><div class="sub">对话 · 文件理解 · 项目上下文挂载 · 调用 Agent / Skill</div></div></div>
+      <div class="grid-2" style="grid-template-columns: 1fr 320px; align-items:start; gap:20px;">
+        <div>
+          <div class="card card--flush" style="padding:0;">
+            <div class="demo-banner" style="border-radius:0;border:0;border-bottom:1px dashed var(--border-strong);">演示对话 · 仅用于原型评审，不进入生产</div>
+            <div class="chat" style="padding:20px;">
+              <div>
+                <div class="chat__meta">你 · 14:02</div>
+                <div class="chat__bubble chat__bubble--user">帮我把《都市透视眼》第 18 卷的大纲拆成三幕结构，并保持都市异能的爽点节奏。</div>
+              </div>
+              <div>
+                <div class="chat__meta">Starlume AI · 14:02</div>
+                <div class="chat__bubble chat__bubble--assistant">已挂载项目《都市透视眼》。建议三幕：① 危机降临（异能初醒·被追杀）② 势力结盟（商会博弈·资源争夺）③ 绝地反击（身份揭露·格局重洗）。每幕预留 2 个钩子。需要我直接生成第 18 卷细纲吗？<div class="chat__cost">预估 1.2K tokens · 来源：大纲 Agent（🧪 待验收）</div></div>
+              </div>
+            </div>
+            <div class="editor-toolbar" style="border-top:1px solid var(--border);padding:14px 18px;margin:0;">
+              <div class="flex-1 row-flex gap-8">
+                <button class="icon-btn" title="上传文件" id="upFile">${I.doc}</button>
+                <button class="icon-btn" title="上传图片" id="upImg">${I.upload}</button>
+                <input class="input" style="flex:1;" placeholder="输入消息，或 @ 调用 Agent / Skill…" id="copilotInput" />
+              </div>
+              <button class="btn btn--primary btn--sm" id="copilotSend">发送</button>
+            </div>
+          </div>
+          <div class="dropzone mt-16" id="dropzone">
+            ${I.upload}<div style="font-weight:600;">拖拽文件或图片到此处</div>
+            <div style="font-size:var(--fs-13);margin-top:4px;">支持 .txt / .md / .pdf / .png · 用于理解素材与配图</div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="ai-panel">
+            <div class="ai-panel__head">${I.spark} 项目上下文</div>
+            <div style="padding:16px 18px;display:flex;flex-direction:column;gap:8px;">
+              <div class="row-flex wrap gap-8">
+                <span class="ctx-chip">《都市透视眼》<button aria-label="移除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+                <span class="ctx-chip">第 18 卷大纲.md<button aria-label="移除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+              </div>
+              <div class="dim" style="font-size:var(--fs-12);">挂载后 AI 将基于这些上下文作答，不覆盖你正在编辑的内容。</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-weight:600;margin-bottom:12px;">调用能力</div>
+            <div class="stack gap-8">
+              <button class="btn btn--secondary btn--sm btn--block" data-nav="#/agent" style="justify-content:flex-start;">${I.agent} 打开 Agent 中心</button>
+              <button class="btn btn--secondary btn--sm btn--block" data-nav="#/skill" style="justify-content:flex-start;">${I.skill} 打开 Skill 中心</button>
+            </div>
+            <div class="dim" style="font-size:var(--fs-12);margin-top:12px;">声明式能力触发时若后端返回 501 / 未接线，前端如实提示「待验收」，不伪造成功。</div>
+          </div>
+        </div>
+      </div>`;
+    const send = () => toast('已发送（原型演示，未接真后端）', 'info');
+    $('#copilotSend').onclick = send;
+    $('#copilotInput').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+    const dz = $('#dropzone');
+    ['dragover', 'dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+    dz.addEventListener('drop', () => toast('已接收文件（原型演示）', 'success'));
+  },
+
+  /* -------- App Center -------- */
+  async appcenter(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>App Center</h1><div class="sub">模块应用商店外壳 · 模块端点已修正为 /api/v1/modules</div></div>
+        <span class="badge badge--verified"><span class="bdot"></span>✅ 端点修正</span>
+      </div>
+      <div class="section-title">模块入口</div>
+      <div class="grid-3 mb-24">
+        ${moduleCard(I.novel, '小说创作', '选题 / 大纲 / 写作 / 审核全链路', '#/novel/dashboard')}
+        ${moduleCard(I.doc, '内容创作', '短篇 / 自媒体 / 视频脚本', '#/hotspot')}
+        ${moduleCard(I.flame, '热点分析', '多平台热点采编与选题挖掘', '#/hotspot')}
+      </div>
+      <div class="section-title">已安装 / 可安装模块 <span class="badge badge--demo">演示数据</span></div>
+      <div class="card card--flush">
+        <table class="table">
+          <thead><tr><th>模块</th><th>说明</th><th>端点</th><th>状态</th><th class="text-right">操作</th></tr></thead>
+          <tbody>
+            ${MOCK.modules.map(m => `
+              <tr>
+                <td style="font-weight:600;">${esc(m.name)}</td>
+                <td class="dim">${esc(m.desc)}</td>
+                <td><span class="tag mono">${esc(m.endpoint)}</span></td>
+                <td>${m.imported ? badge4('wip','待验收') + ' ' + demoBadge('导入') : (m.installed ? badge4('verified', '已安装') : badge4('stub', '可安装'))}</td>
+                <td class="text-right nowrap">
+                  ${m.installed
+                    ? `<button class="btn btn--ghost btn--sm" data-nav="#/novel/dashboard">打开</button> <button class="btn btn--secondary btn--sm" onclick="this.textContent=this.textContent==='卸载'?'安装':'卸载';toast('已切换模块安装状态（原型演示）','info')">卸载</button>`
+                    : `<button class="btn btn--secondary btn--sm" onclick="toast('已发起安装（原型演示）','success')">安装</button> <button class="btn btn--ghost btn--sm" onclick="importModal('app')">导入</button>`}
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="section-title">App 与原子能力</div>
+      <div class="card mb-24">
+        <div class="row-flex gap-12" style="align-items:flex-start;">
+          <div class="qc-ico" style="background:var(--brand-100);color:var(--brand-700);">${I.appcenter}</div>
+          <div>
+            <div style="font-weight:600;margin-bottom:6px;">App = 组合打包 · 三中心 = 原子能力</div>
+            <div class="dim" style="font-size:var(--fs-14);line-height:1.6;">App Center 的模块是「组合包」：一个 App 可同时编排多个 <b>Agent</b> + <b>Skill</b> + <b>Plugin</b> + 内容流，开箱即用；而 Agent / Skill / Plugin 三个中心提供的是可被任意 App 复用的「原子能力」。两者关系：原子能力是零件，App 是整机。</div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-banner mt-16">旧 Marketplace 曾调错 /modules（恒空）；现已统一为 /api/v1/modules，列表真实可渲染。</div>`;
+  },
+
+  /* -------- 小说创作（含 6 子屏） -------- */
+  async novel(c, sub) {
+    const subs = [
+      { href: '#/novel/dashboard', label: '工作台首页' },
+      { href: '#/novel/ranking', label: '扫榜中心' },
+      { href: '#/novel/library', label: '书库管理' },
+      { href: '#/novel/editor', label: '三栏编辑器' },
+      { href: '#/novel/progress', label: '进度任务中心' },
+      { href: '#/novel/review', label: '审核中心' },
+      { href: '#/novel/foreshadow', label: '伏笔看板' },
+      { href: '#/novel/inspiration', label: '灵感生成', icon: I.spark }
+    ];
+    const active = sub || '#/novel/dashboard';
+    c.innerHTML = `
+      <div class="novel-sub">
+        ${subs.map(s => `<button class="novel-sub__item ${s.href === active ? 'active' : ''}" data-nav="${s.href}">${esc(s.label)}</button>`).join('')}
+      </div>
+      <div id="novelBody"></div>`;
+    const body = $('#novelBody');
+    const map = { '#/novel/dashboard': VIEWS.novel_dashboard, '#/novel/ranking': VIEWS.novel_ranking, '#/novel/library': VIEWS.novel_library, '#/novel/editor': VIEWS.novel_editor, '#/novel/progress': VIEWS.novel_progress, '#/novel/review': VIEWS.novel_review, '#/novel/foreshadow': VIEWS.novel_foreshadow, '#/novel/inspiration': VIEWS.inspiration };
+    (map[active] || VIEWS.novel_dashboard)(body);
+  },
+  async novel_dashboard(c) {
+    const p = MOCK.projects[0];
+    c.innerHTML = `
+      <div class="page-header"><div><h1>小说工作台</h1><div class="sub">当前项目概览与快捷操作</div></div>
+        <button class="btn btn--primary btn--sm" data-nav="#/novel/editor">打开编辑器</button></div>
+      <div class="demo-banner mb-16">演示数据 · 仅用于原型评审，不进入生产</div>
+      <div class="grid-2 mb-24">
+        <div class="card">
+          <div class="row-flex" style="justify-content:space-between;align-items:flex-start;">
+            <div><div style="font-size:var(--fs-20);font-weight:700;">${esc(p.title)}</div><div class="dim" style="font-size:var(--fs-14);margin-top:4px;">${esc(p.genre)} · ${fmtWords(p.words)} · ${p.chapters} 章</div></div>
+            <span class="tag">${esc(p.status)}</span>
+          </div>
+          <div class="divider"></div>
+          <div class="dim-row"><span class="dim-name">总体进度</span><div class="progress"><i style="width:${p.progress}%"></i></div><span class="dim-val">${p.progress}%</span></div>
+          <div class="stepper mt-16">
+            ${stepperNode('done', '规划')}${stepperLine()}${stepperNode('done', '蓝图')}${stepperLine()}${stepperNode('current', '写作')}${stepperLine()}${stepperNode('todo', '终审')}${stepperLine()}${stepperNode('todo', '发布')}
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-weight:600;margin-bottom:12px;">快捷操作</div>
+          <div class="stack gap-8">
+            <button class="btn btn--secondary btn--sm btn--block" data-nav="#/novel/ranking" style="justify-content:flex-start;">${I.scan} 扫榜找选题</button>
+            <button class="btn btn--secondary btn--sm btn--block" data-nav="#/novel/library" style="justify-content:flex-start;">${I.book} 进入书库</button>
+            <button class="btn btn--secondary btn--sm btn--block" data-nav="#/novel/editor" style="justify-content:flex-start;">${I.edit} 继续写作</button>
+            <button class="btn btn--secondary btn--sm btn--block" data-nav="#/novel/review" style="justify-content:flex-start;">${I.shield} 质量审核</button>
+          </div>
+        </div>
+      </div>
+      <div class="section-title">7 维创作进度</div>
+      <div class="card">${MOCK.dimensions.map(d => `<div class="dim-row"><span class="dim-name">${esc(d.name)}</span><div class="progress progress--brand"><i style="width:${d.v}%"></i></div><span class="dim-val">${d.v}</span></div>`).join('')}</div>`;
+  },
+  async novel_ranking(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>扫榜中心</h1><div class="sub">聚合多平台榜单，洞察题材热度与可信度</div></div>
+        <button class="btn btn--primary btn--sm" onclick="toast('已发起全平台扫描（原型演示）','success')">${I.scan} 扫描全部</button></div>
+      <div class="section-title">数据源 <span class="badge badge--verified"><span class="bdot"></span>✅ RankingCenter 真实</span></div>
+      <div class="card card--flush mb-24">
+        <table class="table">
+          <thead><tr><th>平台</th><th>状态</th><th>置信度</th><th>启用</th></tr></thead>
+          <tbody>${MOCK.sources.map(s => `
+            <tr><td style="font-weight:600;">${esc(s.name)}</td>
+              <td>${s.status === 'ok' ? badge4('verified', '已同步') : s.status === 'syncing' ? badge4('wip', '同步中') : badge4('stub', '待启用')}</td>
+              <td class="num">${s.confidence ? Math.round(s.confidence * 100) + '%' : '—'}</td>
+              <td><button class="switch" data-state="${s.enabled ? 'checked' : 'unchecked'}" onclick="this.dataset.state=this.dataset.state==='checked'?'unchecked':'checked';toast('已切换启用状态（原型演示）','info')"></button></td>
+            </tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div class="section-title">选题候选 <span class="badge badge--demo">演示数据</span></div>
+      <div class="grid-2 mb-24">
+        ${MOCK.topics.map(t => `
+          <div class="card"><div class="row-flex" style="justify-content:space-between;align-items:flex-start;">
+            <div class="flex-1"><div style="font-weight:600;font-size:var(--fs-17);">${esc(t.title)}</div>
+              <div class="row-flex gap-8 mt-8"><span class="tag">${esc(t.source)}</span><span class="tag">${esc(t.genre)}</span><span class="badge badge--wip"><span class="bdot"></span>🧪 置信度 ${Math.round(t.conf * 100)}%</span></div>
+            </div>
+            <div class="text-right"><div class="num" style="font-size:var(--fs-17);font-weight:700;">${fmtNum(t.heat)}</div><div class="dim" style="font-size:var(--fs-12);">热度</div></div>
+          </div></div>`).join('')}
+      </div>
+      <div class="section-title">十层分析 <span class="badge badge--wip"><span class="bdot"></span>🧪 待真实 Provider</span> <span class="badge badge--demo">演示数据</span></div>
+      <div class="card">
+        <div class="row-flex" style="justify-content:space-between;margin-bottom:12px;"><div style="font-weight:600;">《我在废土开超市》· 十层分析</div><span class="badge badge--demo">演示数据</span></div>
+        <div class="grid-2">
+          ${MOCK.tenLayer.map(l => `<div class="dim-row"><span class="dim-name">${esc(l.layer)}</span><div class="progress"><i style="width:${l.score}%"></i></div><span class="dim-val">${l.score}</span></div>`).join('')}
+        </div>
+        <div class="demo-banner mt-16">十层分析（/ranking/analyze）为 🧪 待真实 Provider 验收；当前为演示评分，不进入生产。</div>
+      </div>`;
+  },
+  async novel_library(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>书库管理</h1><div class="sub">管理全部作品与草稿 · 6 列 + 7 项行菜单</div></div>
+        <button class="btn btn--primary btn--sm" data-nav="#/novel/editor">＋ 新建书籍</button></div>
+      <div class="field mb-16" style="max-width:360px;"><input class="input" placeholder="搜索书名 / 作者…" id="bookSearch" /></div>
+      <div class="card card--flush">
+        <table class="table">
+          <thead><tr><th>书名</th><th>作者</th><th>状态</th><th class="num">字数</th><th class="num">章节</th><th>更新时间</th><th></th></tr></thead>
+          <tbody id="bookRows"></tbody>
+        </table>
+      </div>`;
+    const render = (filter) => {
+      const f = (filter || '').trim().toLowerCase();
+      const rows = MOCK.books.filter(b => !f || b.title.toLowerCase().includes(f) || b.author.toLowerCase().includes(f));
+      const tbody = $('#bookRows');
+      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="7">${stateEmpty('未找到匹配的书目', '试试其他关键词')}</td></tr>`; return; }
+      tbody.innerHTML = rows.map(b => `
+        <tr>
+          <td style="font-weight:600;">${esc(b.title)} ${b.demo ? demoBadge('示例') : ''}</td>
+          <td class="dim">${esc(b.author)}</td>
+          <td>${b.status === '已完结' ? badge4('verified', '已完结') : b.status === '暂停' ? badge4('stub', '暂停') : badge4('wip', '连载中')}</td>
+          <td class="num">${fmtWords(b.words)}</td>
+          <td class="num">${b.chapters}</td>
+          <td class="dim">${b.updated_at}</td>
+          <td class="text-right">${rowMenu(b.id)}</td>
+        </tr>`).join('');
+      bindRowMenus();
+    };
+    render('');
+    $('#bookSearch').addEventListener('input', e => render(e.target.value));
+  },
+  async novel_editor(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>三栏编辑器</h1><div class="sub">大纲 / 正文 / AI 面板并行 · 选中文字唤起 AI 浮条</div></div>
+        <select class="select" style="max-width:220px;" id="bookSel">${MOCK.books.slice(0, 4).map(b => `<option>${esc(b.title)}</option>`).join('')}</select></div>
+      <div class="editor-shell">
+        <div class="editor-col editor-col--left">
+          <div class="editor-col__head">大纲 <span class="dim" style="font-size:var(--fs-12);font-weight:400;">第 3 卷</span></div>
+          ${MOCK.chapters.map((ch, i) => `<div class="outline-item ${i === 1 ? 'active' : ''}"><span class="num">${String(i + 1).padStart(2, '0')}</span><span>${esc(ch)}</span></div>`).join('')}
+        </div>
+        <div class="editor-col">
+          <div class="editor-toolbar" style="padding:14px 22px;margin:0;border-bottom:1px solid var(--border);">
+            <div style="font-weight:600;" id="chapterTitle">第二章 雨夜来客</div>
+            <button class="btn btn--secondary btn--sm" onclick="toast('草稿已保存（本地演示）','success')">保存草稿</button>
+          </div>
+          <div class="editor-pane" id="editorPane">
+            <textarea class="editor-text" id="editorText">雨是后半夜下起来的。
+
+起初只是檐角滴答两声，像谁在试探，继而连成线，最后化作倾盆。屋内只点了一盏灯，昏黄的光把他的影子投在斑驳的墙上，拉得很长，像一头蛰伏的兽。
+
+他听见门外有脚步声，停在石阶上，又退回去，再回来。反复几次，终于响起三下轻叩——不轻不重，像是某种暗号。
+
+他垂下眼，把手里那封信折好，贴进贴近心口的口袋。有些话不必说出口，有些门，也未必非要开。</textarea>
+            <div class="ai-floating-bar" id="aiBar">
+              <button data-op="续写">续写</button><button data-op="改写">改写</button><button data-op="润色">润色</button><button data-op="扩写">扩写</button><button data-op="去AI味">去AI味</button>
+            </div>
+          </div>
+        </div>
+        <aside class="ai-panel ai-panel--right">
+          <div class="ai-panel__head">${I.spark} AI 面板</div>
+          <div class="ai-panel__ops">
+            ${['续写', '改写', '润色', '扩写', '去AI味'].map(o => `<button class="btn btn--secondary btn--sm" data-ai="${o}">${o}</button>`).join('')}
+          </div>
+          <div class="ai-panel__out" id="aiOut"><span class="placeholder">选择一个操作，AI 将在此流式输出（SSE 占位）。</span></div>
+          <div class="ai-panel__actions">
+            <button class="btn btn--primary btn--sm" id="aiInsert" disabled>插入正文</button>
+            <button class="btn btn--ghost btn--sm" id="aiUndo" disabled>撤销</button>
+          </div>
+        </aside>
+      </div>`;
+    bindEditorAI();
+  },
+  async novel_progress(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>创作进度任务中心</h1><div class="sub">任务列表与四态状态（✅🧪⚠️❌）</div></div></div>
+      <div class="demo-banner mb-16">演示数据 · 仅用于原型评审，不进入生产</div>
+      <div class="card card--flush">
+        <table class="table">
+          <thead><tr><th>任务</th><th>执行者</th><th>状态</th><th>说明</th></tr></thead>
+          <tbody>
+            ${MOCK.tasks.map(t => `
+              <tr><td style="font-weight:600;">${esc(t.name)}</td><td class="dim">${esc(t.assignee)}</td>
+                <td>${badge4(t.state)}</td><td class="dim" style="font-size:var(--fs-13);">${esc(t.note)}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="demo-banner mt-16">⚠️ 前端 Progress 此前为写死假/静态；本屏如实呈现「需接回真后端」的状态，不伪造成功。</div>`;
+  },
+  async novel_review(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>审核中心</h1><div class="sub">7 维叙事质量评估 · 雷达 + 弧线（演示数据）</div></div></div>
+      <div class="demo-banner mb-16">演示数据 · 仅用于原型评审，不进入生产</div>
+      <div class="review-wrap">
+        <div class="card" style="padding:16px;">${radarSVG(MOCK.dimensions.map(d => d.v))}</div>
+        <div class="stack">
+          <div class="card">
+            <div style="font-weight:600;margin-bottom:12px;">7 维评分明细</div>
+            <div class="radar-legend">
+              ${MOCK.dimensions.map(d => `<div class="lg"><span>${esc(d.name)}</span><span class="num">${d.v}</span></div>`).join('')}
+            </div>
+          </div>
+          <div class="card">
+            <div class="row-flex" style="justify-content:space-between;">
+              <div><div class="dim" style="font-size:var(--fs-13);">综合评分</div><div class="num" style="font-size:var(--fs-28);font-weight:700;">78.1</div></div>
+              <div class="text-right"><div class="dim" style="font-size:var(--fs-13);">达标弧线</div><div style="font-size:var(--fs-15);font-weight:600;color:var(--success);">≥ 70 通过</div></div>
+            </div>
+            <div class="progress mt-16"><i style="width:78.1%"></i></div>
+            <div class="dim mt-8" style="font-size:var(--fs-12);">接口已接真后端 ✅（/novels/{id}/narrative）；本屏评分为演示占位，不进入生产。</div>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  /* -------- 伏笔看板（P0-1 · 签名屏 · 对应设计系统 §6.6） -------- */
+  async novel_foreshadow(c) {
+    const pokes = [
+      { hook: '红绳信物', type: '物件伏笔', plant: '第 3 章', payoff: '第 28 章', status: 'verified' },
+      { hook: '神秘信件', type: '线索伏笔', plant: '第 5 章', payoff: '第 41 章', status: 'wip' },
+      { hook: '旧宅密室', type: '场景伏笔', plant: '第 8 章', payoff: '待回收', status: 'stub' },
+      { hook: '双生兄弟', type: '人物伏笔', plant: '第 1 章', payoff: '第 52 章', status: 'wip' },
+      { hook: '断指戒指', type: '物件伏笔', plant: '第 12 章', payoff: '缺失回收', status: 'missing' },
+      { hook: '雨夜预言', type: '台词伏笔', plant: '第 9 章', payoff: '第 33 章', status: 'verified' }
+    ];
+    const nodes = [
+      { id: 'f1', x: 90, y: 60, s: 'verified' }, { id: 'f2', x: 300, y: 60, s: 'wip' },
+      { id: 'f3', x: 510, y: 60, s: 'stub' }, { id: 'f4', x: 90, y: 160, s: 'wip' },
+      { id: 'f5', x: 300, y: 160, s: 'missing' }, { id: 'f6', x: 510, y: 160, s: 'verified' }
+    ];
+    const edges = [['f1','f2'],['f2','f3'],['f4','f5'],['f5','f6'],['f2','f4'],['f3','f5']];
+    const sc = { verified: 'var(--status-verified)', wip: 'var(--status-wip)', stub: 'var(--status-stub)', missing: 'var(--status-missing)' };
+    const graph = `<svg class="fsgraph-svg" viewBox="0 0 600 220" width="100%" role="img" aria-label="伏笔线程关系图：6 个伏笔钩子的埋设与回收关联">
+      ${edges.map(([a,b]) => { const A = nodes.find(n => n.id === a), B = nodes.find(n => n.id === b); return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="var(--border-strong)" stroke-width="1.5"/>`; }).join('')}
+      ${nodes.map(n => `<g><circle cx="${n.x}" cy="${n.y}" r="14" fill="${sc[n.s]}" opacity="0.16"/><circle cx="${n.x}" cy="${n.y}" r="6" fill="${sc[n.s]}"/></g>`).join('')}
+    </svg>`;
+    c.innerHTML = `
+      <div class="page-header"><div><h1>伏笔看板</h1><div class="sub">追踪伏笔钩子的埋设与回收 · 四态状态如实标注</div></div></div>
+      <div class="demo-banner mb-16">伏笔数据为演示数据 · 仅用于原型评审，不进入生产</div>
+      <div class="section-title">伏笔线程关系图</div>
+      <div class="card card--flush mb-24" style="padding:16px;background:var(--bg-subtle);">${graph}</div>
+      <div class="section-title">伏笔线程卡（${pokes.length}）</div>
+      <div class="foreshadowing-board">
+        <div class="fs-grid">
+          ${pokes.map(p => `
+            <div class="fs-card">
+              <div class="fs-head"><span class="dot dot--${p.status === 'verified' ? 'success' : p.status === 'wip' ? 'info' : p.status === 'stub' ? 'warning' : 'danger'}"></span><span class="fs-hook">${esc(p.hook)}</span>${badge4(p.status)}</div>
+              <div class="fs-type"><span class="tag">${esc(p.type)}</span></div>
+              <div class="fs-flow"><span class="fs-ch">埋设 · ${esc(p.plant)}</span><span class="fs-arrow">→</span><span class="fs-ch">回收 · ${esc(p.payoff)}</span></div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  },
+
+  /* -------- 版本树 / 全局版本管理（共享 versionTreeView 渲染 · draft → beta → publish） -------- */
+  async novel_version(c) { c.innerHTML = versionTreeView({ title: '版本树', sub: '版本演进与分支（draft → beta → publish）· 四态状态如实标注', demo: '版本数据为演示数据 · 仅用于原型评审，不进入生产' }); },
+  async versions(c) {
+    c.innerHTML = versionTreeView({
+      title: '全局版本管理',
+      sub: '跨模块版本演进与分支（draft → beta → publish）· 四态状态如实标注',
+      demo: '全局版本数据为跨模块演示数据 · 仅用于原型评审，不进入生产',
+      global: true
+    });
+  },
+
+  /* -------- 热点中心 -------- */
+  async hotspot(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>热点中心</h1><div class="sub">实时热点追踪 · 分析与内容生成（去 .coming 占位，建真实首页）</div></div>
+        <span class="badge badge--demo">列表为演示样本</span>
+        <button class="btn btn--primary btn--sm" onclick="toast('已刷新热点（原型演示）','success')">${I.exp} 刷新</button></div>
+      <div class="section-title">热点列表 <span class="badge badge--verified"><span class="bdot"></span>✅ /hotspots 真实</span></div>
+      <div class="card card--flush mb-24">
+        <table class="table">
+          <thead><tr><th>热点</th><th>来源</th><th class="num">热度</th><th>趋势</th><th>置信度</th></tr></thead>
+          <tbody>${MOCK.hotspots.map(h => `
+            <tr style="cursor:pointer;" data-t="${esc(h.title)}" onclick="var t=document.getElementById('artTopic');if(t){t.value=this.dataset.t;toast('已绑定选题：'+this.dataset.t,'info');}"><td style="font-weight:600;">${esc(h.title)}</td><td class="dim">${esc(h.source)}</td>
+              <td class="num">${fmtNum(h.heat)}</td>
+              <td>${h.trend === 'up' ? '↑ 上升' : '→ 平稳'}</td>
+              <td><span class="badge badge--wip"><span class="bdot"></span>🧪 ${Math.round(h.conf * 100)}%</span></td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div class="grid-2 mb-24">
+        <div class="card">
+          <div style="font-weight:600;margin-bottom:12px;">热点分析</div>
+          <div class="stack gap-8">
+            <div class="row-flex" style="justify-content:space-between;"><span>选题匹配度</span><span class="mono dim">86%</span></div>
+            <div class="progress"><i style="width:86%"></i></div>
+            <div class="row-flex" style="justify-content:space-between;margin-top:8px;"><span>社媒声量</span><span class="mono dim">71%</span></div>
+            <div class="progress"><i style="width:71%"></i></div>
+          </div>
+          <div class="dim mt-8" style="font-size:var(--fs-12);">来源：topic_candidates / market_analyses（真实聚合）。</div>
+        </div>
+        <div class="card">
+          <div class="row-flex" style="justify-content:space-between;margin-bottom:12px;"><div style="font-weight:600;">内容生成样例</div><span class="badge badge--wip"><span class="bdot"></span>🧪 待 Provider</span></div>
+          <div class="stack gap-8">
+            ${['标题变体 ×5', '视频脚本草稿', '公众号推文', '素材建议'].map(x => `<div class="row-flex gap-8"><span class="tag">${esc(x)}</span><span class="badge badge--demo">演示数据</span></div>`).join('')}
+          </div>
+          <div class="demo-banner mt-8">hm_content 4 端点为 🧪 待真实 Provider；生成结果仅作占位演示。</div>
+        </div>
+      </div>
+      <div class="section-title">内容库 <span class="badge badge--verified"><span class="bdot"></span>✅ articles CRUD</span></div>
+      <div class="card card--flush mb-24">
+        <table class="table"><thead><tr><th>标题</th><th>平台</th><th>状态</th><th>更新</th></tr></thead>
+          <tbody>
+            <tr><td style="font-weight:600;">「电子木鱼」解压内容策划案${demoBadge('示例')}</td><td class="dim">小红书</td><td>${badge4('wip', '草稿')}</td><td class="dim">2026-07-21</td></tr>
+            <tr><td style="font-weight:600;">职场逆袭短剧脚本 v2</td><td class="dim">抖音</td><td>${badge4('verified', '已发布')}</td><td class="dim">2026-07-20</td></tr>
+          </tbody></table>
+      </div>
+      <div class="section-title">发布记录 <span class="badge badge--demo">演示数据</span></div>
+      <div class="card card--flush">
+        <table class="table"><thead><tr><th>内容</th><th>目标平台</th><th>状态</th><th class="num">回执</th></tr></thead>
+          <tbody>
+            <tr><td style="font-weight:600;">《剑破九天》第 612 章</td><td class="dim">起点中文网</td><td>${badge4('verified', '已发布')}</td><td class="num">200</td></tr>
+            <tr><td style="font-weight:600;">《都市透视眼》第 320 章${demoBadge('示例')}</td><td class="dim">番茄小说</td><td>${badge4('wip', '分发中')}</td><td class="num">—</td></tr>
+          </tbody></table>
+      </div>
+      <div class="section-title">AI 文章生成 <span class="badge badge--wip"><span class="bdot"></span>🧪 待验收</span> <span class="badge badge--demo">未接真后端</span></div>
+      <div class="art-grid mb-24">
+        <div class="card">
+          <div class="row-flex" style="justify-content:space-between;margin-bottom:12px;"><div style="font-weight:600;">选题与参数</div><span class="badge badge--demo">演示数据</span></div>
+          <div class="field"><label class="label">热点选题（点击上方热点列表绑定）</label><input class="input" id="artTopic" placeholder="如：电子木鱼式解压内容" /></div>
+          <div class="field"><label class="label">写作风格</label>
+            <select class="select" id="artTone">
+              <option>轻松治愈</option><option>犀利点评</option><option>干货科普</option><option>情绪共鸣</option><option>幽默搞怪</option>
+            </select>
+          </div>
+          <div class="field"><label class="label">目标字数</label><input class="input" type="number" id="artWords" placeholder="如 1200" /></div>
+          <div class="row-flex" style="justify-content:flex-end;"><button class="btn btn--primary" id="artGen">生成文章</button></div>
+        </div>
+        <div class="card">
+          <div class="row-flex" style="justify-content:space-between;margin-bottom:12px;"><div style="font-weight:600;">文章草稿</div><span class="badge badge--wip"><span class="bdot"></span>🧪 草稿</span></div>
+          <div class="demo-banner mb-16">文章草稿为演示数据 · 未接真后端</div>
+          <textarea class="editor-text" id="artDraft" style="min-height:320px;">【演示草稿】《电子木鱼：当代年轻人的赛博解压仪式》
+开篇：凌晨一点的朋友圈，一半人在转发一张会响的木鱼动图。我们拆解这股「解压内容」为何总能破圈——它把焦虑包装成可分享的轻幽默，用极低的行动成本（点一下）完成一次情绪排泄。
+正文：从「寺庙打卡」到「电子木鱼」，年轻人的祈福正在被产品化。三个切口：① 仪式感的轻量化；② 情绪的可视化；③ 分享的社交货币。每一点都给出可落地的短视频 / 图文选题。</textarea>
+        </div>
+        <aside class="ai-panel">
+          <div class="ai-panel__head">${I.spark} AI 会话 · 优化文章</div>
+          <div class="chat" id="artChat" style="padding:16px;min-height:200px;">
+            <div><div class="chat__meta">Starlume AI</div><div class="chat__bubble chat__bubble--assistant">说说你想强化的方向，我来帮你调整钩子与结构。（演示）</div></div>
+          </div>
+          <div class="editor-toolbar" style="border-top:1px solid var(--border);padding:12px 18px;margin:0;">
+            <div class="flex-1 row-flex gap-8"><input class="input" id="artChatInput" placeholder="如：把开头前移、加一个反差案例…" /></div>
+            <button class="btn btn--primary btn--sm" id="artChatSend">发送</button>
+          </div>
+        </aside>
+      </div>
+      <div class="demo-banner mt-16">发布状态机真实（publish_records / published_posts）；真实平台回执待凭据，🧪 待验收，不伪造成功。「AI 文章生成」为 🧪 待验收，未接真后端，不伪称已可用。</div>`;
+    $('#artGen').onclick = () => {
+      const topic = ($('#artTopic').value || '').trim() || '未命名选题';
+      const tone = $('#artTone').value;
+      const words = ($('#artWords').value || '').trim() || '—';
+      $('#artDraft').value = '【演示草稿】《' + topic + '·' + tone + '》\n基于「' + tone + '」基调的文章框架：\n一、钩子：用一个反常细节开场，制造第一眼追读欲。\n二、展开：' + topic + ' 的核心矛盾，分 3 个层次递进。\n三、收束：留一个可延展的长线话题。\n目标字数：' + words + ' 字。（演示草稿）';
+      toast('已生成文章草稿（原型演示）', 'success');
+    };
+    $('#artChatSend').onclick = () => {
+      const inp = $('#artChatInput'); const v = (inp.value || '').trim(); if (!v) return;
+      const chat = $('#artChat');
+      chat.innerHTML += '<div><div class="chat__meta">你</div><div class="chat__bubble chat__bubble--user">' + esc(v) + '</div></div>';
+      chat.innerHTML += '<div><div class="chat__meta">Starlume AI</div><div class="chat__bubble chat__bubble--assistant">已优化：建议强化开头钩子、加入一个反差案例，并在结尾抛出一个延展话题。（演示）</div></div>';
+      inp.value = ''; chat.scrollTop = chat.scrollHeight;
+      toast('已发送（原型演示，未接真后端）', 'info');
+    };
+    $('#artChatInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#artChatSend').click(); });
+  },
+
+
+  /* -------- 灵感生成（第 3 轮新增） -------- */
+  async inspiration(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>灵感生成</h1><div class="sub">选题 / 风格基调 / 目标字数 → AI 方案建议 → 右侧会话优化</div></div></div>
+      <div class="demo-banner mb-16">灵感方案为演示数据 · 仅用于原型评审，不进入生产</div>
+      <div class="card mb-24">
+        <div class="grid-2" style="align-items:end;">
+          <div class="field"><label class="label">选题</label><input class="input" id="inspTopic" placeholder="如：都市异能 + 直播带货" /></div>
+          <div class="field"><label class="label">风格基调</label>
+            <select class="select" id="inspTone">
+              <option>热血</option><option>轻松</option><option>悬疑</option><option>治愈</option><option>暗黑</option><option>搞笑</option>
+            </select>
+          </div>
+          <div class="field"><label class="label">目标字数</label><input class="input" type="number" id="inspWords" placeholder="如 300000" /></div>
+          <div class="row-flex" style="justify-content:flex-end;"><button class="btn btn--primary" id="inspGen">生成灵感</button></div>
+        </div>
+      </div>
+      <div class="insp-grid">
+        <div class="card">
+          <div class="row-flex" style="justify-content:space-between;margin-bottom:12px;"><div style="font-weight:600;">方案建议</div><span class="badge badge--demo">演示数据</span></div>
+          <textarea class="editor-text" id="inspProposal" style="min-height:360px;">《星轨直播间》
+核心设定：主角苏野是末世废墟里唯一的「灵析师」，能听见物品残留的情绪。为谋生，他在废土边缘开了一间「星轨直播间」，用读心能力帮流浪者寻回遗物，却意外卷入旧政权失窃的「情绪方舟」密钥之争。
+三幕结构：
+第一幕·微光：直播间首播翻车，却因读取一件童年玩具的哭声爆红；神秘买家高价委托寻回「不会响的铃铛」。
+第二幕·回响：苏野顺线追查，发现铃铛关联到「情绪方舟」——能封存全城记忆的禁忌造物；直播间的观众里混入了追猎者。
+第三幕·共振：苏野在直播中公开密钥真相，以一次全员共鸣逼退追猎者，却也让自己成为新的通缉目标。
+人物小传：苏野（外冷内热，怕被记住）/ 铃音（失忆的密钥载体少女）/ 老周（黑市情报贩子，欠苏野一条命）。
+钩子：第一章结尾——苏野读到一个「从未存在过的人的记忆」。</textarea>
+        </div>
+        <aside class="ai-panel">
+          <div class="ai-panel__head">${I.spark} AI 会话 · 优化灵感</div>
+          <div class="chat" id="inspChat" style="padding:16px;min-height:220px;">
+            <div><div class="chat__meta">Starlume AI</div><div class="chat__bubble chat__bubble--assistant">说说你的题材方向，我来帮你打磨钩子与三幕结构。（演示）</div></div>
+          </div>
+          <div class="editor-toolbar" style="border-top:1px solid var(--border);padding:12px 18px;margin:0;">
+            <div class="flex-1 row-flex gap-8"><input class="input" id="inspChatInput" placeholder="如：把钩子前移、强化主角动机…" /></div>
+            <button class="btn btn--primary btn--sm" id="inspChatSend">发送</button>
+          </div>
+        </aside>
+      </div>`;
+    $('#inspGen').onclick = () => {
+      const topic = $('#inspTopic').value.trim() || '未命名题材';
+      const tone = $('#inspTone').value;
+      const words = $('#inspWords').value.trim() || '—';
+      $('#inspProposal').value = '《' + topic + '·提案》\n核心设定：基于「' + tone + '」基调构建的世界观，主角在冲突中心做出关键抉择。\n三幕结构：\n第一幕·起：以强冲突开场，迅速建立「' + topic + '」的核心悬念与主角动机。\n第二幕·承：外力介入打破平衡，主角在「' + tone + '」的节奏中不断试错、积累筹码。\n第三幕·转：真相揭晓，主角以自身成长完成逆转，留下可延展的长线钩子。\n人物小传：主角（动机明确、有瑕疵）/ 对手（立场合理、非脸谱化）/ 关键配角（推动转折）。\n目标字数：' + words + ' 字。\n钩子：开篇即抛出一个「反常细节」，让读者在第一段就想追读。（演示方案）';
+      toast('已生成灵感方案（原型演示）', 'success');
+    };
+    $('#inspChatSend').onclick = () => {
+      const inp = $('#inspChatInput'); const v = inp.value.trim(); if (!v) return;
+      const chat = $('#inspChat');
+      chat.innerHTML += '<div><div class="chat__meta">你</div><div class="chat__bubble chat__bubble--user">' + esc(v) + '</div></div>';
+      chat.innerHTML += '<div><div class="chat__meta">Starlume AI</div><div class="chat__bubble chat__bubble--assistant">已优化：建议把钩子前移、强化主角动机，并在第二幕中段加入一次「虚假胜利」制造落差。（演示）</div></div>';
+      inp.value = ''; chat.scrollTop = chat.scrollHeight;
+      toast('已发送（原型演示，未接真后端）', 'info');
+    };
+    $('#inspChatInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#inspChatSend').click(); });
+  },
+  /* -------- Agent 中心（诚实占位 + 🧪 运行样例） -------- */
+  async agent(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>Agent 中心</h1><div class="sub">声明式待验收 · 必须可见但如实标注状态</div></div>
+        <span class="badge badge--wip"><span class="bdot"></span>🧪 声明式待验收</span></div>
+      <div class="section-title">Agent 列表 <span class="badge badge--verified"><span class="bdot"></span>✅ /agents/status 真实聚合</span></div>
+      <div class="card card--flush mb-24">
+        <table class="table"><thead><tr><th>Agent</th><th>状态</th><th class="num">运行次数</th><th class="text-right">操作</th></tr></thead>
+          <tbody>${MOCK.agents.map(a => `<tr><td style="font-weight:600;">${esc(a.name)}</td><td>${a.imported ? badge4('wip','待验收') + ' ' + demoBadge('导入') : (a.status === 'active' ? badge4('verified', '运行中') : badge4('stub', '空闲'))}</td><td class="num">${a.runs}</td><td class="text-right nowrap"><button class="btn btn--secondary btn--sm" onclick="this.textContent=this.textContent==='安装'?'卸载':'安装';toast('已切换 Agent 安装状态（原型演示）','info')">安装</button> <button class="btn btn--ghost btn--sm" onclick="importModal('agent')">导入</button></td></tr>`).join('')}</tbody></table>
+      </div>
+      <div class="section-title">运行样例 <span class="badge badge--demo">演示数据</span></div>
+      <div class="card">
+        <div class="row-flex" style="justify-content:space-between;"><div><div style="font-weight:600;">运行 #run_8821 · 选题 Agent</div><div class="dim" style="font-size:var(--fs-13);">输出：已锁定选题《我在废土开超市》…</div></div>${badge4('wip', '运行中')}</div>
+        <div class="demo-banner mt-8">运行记录来自 agent_runs / agent_run_steps（🧪 声明式待验收）。</div>
+      </div>
+      <div class="section-title">新建 / 编排 Agent</div>
+      <div class="card card--demo">
+        <div class="row-flex" style="justify-content:space-between;"><div><div style="font-weight:600;">DAG 编辑器</div><div class="dim" style="font-size:var(--fs-13);">自定义 DAG 未接执行器</div></div>${badge4('missing', '501 未接')}</div>
+        <div class="demo-banner mt-8">自定义 DAG 编排：触发执行时若后端返回 501 / 未接线，前端如实提示「待验收」，不伪造成功。</div>
+      </div>`;
+  },
+
+  /* -------- Skill 中心 -------- */
+  async skill(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>Skill 中心</h1><div class="sub">声明式待验收 · 注册表已存在，执行体待验收</div></div>
+        <span class="badge badge--wip"><span class="bdot"></span>🧪 声明式待验收</span></div>
+      <div class="section-title">Skill 列表 <span class="badge badge--wip"><span class="bdot"></span>❌ 原无独立页 · 新建</span></div>
+      <div class="card card--flush mb-24">
+        <table class="table"><thead><tr><th>Skill</th><th>状态</th><th class="num">执行次数</th><th class="text-right">操作</th></tr></thead>
+          <tbody>${MOCK.skills.map(sx => `<tr><td style="font-weight:600;">${esc(sx.name)}</td><td class="js-skill-status">${sx.imported ? badge4('wip','待验收') + ' ' + demoBadge('导入') : (sx.installed ? badge4('verified', '已安装') : badge4('stub', '未安装'))}</td><td class="num">${sx.execs}</td><td class="text-right nowrap"><button class="btn btn--secondary btn--sm" data-installed="${sx.installed}" onclick="var b=this;var on=b.dataset.installed==='true';on=!on;b.dataset.installed=on;b.textContent=on?'卸载':'安装';b.closest('tr').querySelector('.js-skill-status').innerHTML=on?badge4('verified','已安装'):badge4('stub','未安装');toast(on?'已安装 Skill（演示）':'已卸载 Skill（演示）','info')">${sx.installed ? '卸载' : '安装'}</button> <button class="btn btn--ghost btn--sm" onclick="importModal('skill')">导入</button></td></tr>`).join('')}</tbody></table>
+      </div>
+      <div class="section-title">运行样例 <span class="badge badge--demo">演示数据</span></div>
+      <div class="card">
+        <div class="row-flex" style="justify-content:space-between;"><div><div style="font-weight:600;">Skill「去 AI 味」执行</div><div class="dim" style="font-size:var(--fs-13);">输入 1.2K tokens · 输出 1.1K tokens</div></div>${badge4('wip', '待验收')}</div>
+        <div class="demo-banner mt-8">skill_executions 为 🧪 声明式待验收；运行样例仅作占位演示。</div>
+      </div>`;
+  },
+
+  /* -------- Plugin 中心 -------- */
+  async plugin(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>Plugin 中心</h1><div class="sub">已安装插件可视化 · 启用开关与配置</div></div></div>
+      <div class="section-title">已安装插件 <span class="badge badge--verified"><span class="bdot"></span>✅ 真实只读</span></div>
+      <div class="card card--flush">
+        <table class="table"><thead><tr><th>插件</th><th>状态</th><th>启用</th><th class="text-right">操作</th></tr></thead>
+          <tbody>${MOCK.plugins.map(p => `
+            <tr><td style="font-weight:600;">${esc(p.name)}</td>
+              <td>${p.imported ? badge4('wip','待验收') + ' ' + demoBadge('导入') : (p.status === 'ok' ? badge4('verified', '正常') : badge4('wip', '建设中'))}</td>
+              <td><button class="switch" data-state="${p.enabled ? 'checked' : 'unchecked'}" onclick="this.dataset.state=this.dataset.state==='checked'?'unchecked':'checked';toast('已切换启用状态（原型演示）','info')"></button></td>
+              <td class="text-right nowrap"><button class="btn btn--secondary btn--sm" onclick="this.textContent=this.textContent==='安装'?'卸载':'安装';toast('已切换插件安装状态（原型演示）','info')">安装</button> <button class="btn btn--ghost btn--sm" onclick="importModal('plugin')">导入</button></td>
+            </tr>`).join('')}</tbody></table>
+      </div>
+      <div class="demo-banner mt-16">Plugin 现状为只读，需补配置 / 启用开关（待建 ⚠️）；敏感凭据经 Fernet 加密、不回显。</div>`;
+  },
+
+  /* -------- 系统设置（13 项配置可视化清单） -------- */
+  async settings(c) {
+    c.innerHTML = `
+      <div class="page-header"><div><h1>系统设置</h1><div class="sub">每个配置必须可视化 · 敏感字段加密不回显</div></div></div>
+      <div class="section-title">AI 模型</div>
+      <div class="card mb-24">
+        <div class="field" style="max-width:520px;">
+          <label class="label">AI 模型</label>
+          <select class="select" id="cfgModel">
+            <option>星禾官方 LLM</option>
+            <option>通用 GPT-4o</option>
+            <option>Claude 3.5 Sonnet</option>
+            <option>通义千问 Max</option>
+            <option>本地 Qwen2.5-72B</option>
+          </select>
+        </div>
+        <div class="field mt-16" style="max-width:520px;">
+          <label class="label">调用 API（Base URL）</label>
+          <div class="row-flex gap-8">
+            <input class="input mono" id="cfgApiBase" placeholder="https://api.xinghe.ai/v1" style="flex:1;" />
+            <button class="btn btn--secondary btn--sm" onclick="var v=document.getElementById('cfgApiBase').value.trim(); if(!v){toast('请先填写 API 地址','warning');return;} toast('连接测试成功（原型演示）','success')">测试连接</button>
+          </div>
+        </div>
+        <div class="field mt-16" style="max-width:520px;">
+          <label class="label">API Key（BYOK）</label>
+          <input type="password" class="input mono" id="cfgKey" placeholder="sk-..." />
+          <div class="dim" style="font-size:var(--fs-12);">仅经 Header 传递，Fernet 加密存储不回显。</div>
+        </div>
+      </div>
+      <div class="section-title mt-24">其他可配置项 <span class="badge badge--demo">演示数据</span></div>
+      <div class="card card--flush mb-24">
+        <div class="cfg-list">
+          ${MOCK.configChecklist.map(cfg => `
+            <div class="cfg-row">
+              <div class="cfg-main"><div class="cfg-name">${esc(cfg.name)}</div><div class="cfg-sub">${esc(cfg.sub)}</div></div>
+              ${badge4(cfg.status)}
+              <button class="switch" data-state="${cfg.status === 'verified' || cfg.status === 'stub' ? 'checked' : 'unchecked'}" title="切换（原型演示）" onclick="this.dataset.state=this.dataset.state==='checked'?'unchecked':'checked';toast('已切换「${esc(cfg.name)}」配置状态（原型演示）','info')"></button>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="demo-banner mb-16">清单状态：✅ 已验收 / ⚠️ 需接回。平台连接（platform_accounts）凭据同样加密不回显。</div>
+      <button class="btn btn--primary" onclick="toast('设置已保存（本地演示）','success')">保存设置</button>`;
+  },
+
+
+  /* -------- 移动端（手机外框 + 底部 5 Tab） -------- */
+  async mobile(c) {
+    let tab = 'home';
+    const tabs = [
+      { id: 'home', label: '首页', icon: I.home },
+      { id: 'copilot', label: 'AI助手', icon: I.copilot },
+      { id: 'project', label: '项目', icon: I.book },
+      { id: 'task', label: '任务', icon: I.task },
+      { id: 'me', label: '我的', icon: I.me }
+    ];
+    const screens = {
+      home: `<div class="m-section">首页 / 继续创作</div>
+             <div class="m-card" data-nav="#/novel/editor" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">都市透视眼</div><div class="mc-sub">进行中 · 78%</div></div><span class="tag">进行中</span></div>
+             <div class="m-card" data-nav="#/novel/editor" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">继续创作</div><div class="mc-sub">第 18 卷 · 雨夜来客</div></div>${I.arrow}</div>
+             <div class="m-card"><div class="mc-main"><div class="mc-title">本月 AI 调用</div><div class="mc-sub">18,432 次 · 成本 ¥326.4</div></div></div>`,
+      copilot: `<div class="m-section">AI 助手 / 对话</div>
+                <div class="m-card"><div class="mc-main"><div class="mc-title">发起对话</div><div class="mc-sub">绑定《都市透视眼》上下文</div></div>${I.copilot}</div>
+                <div class="m-card"><div class="mc-main"><div class="mc-title">上传图片 / 文件</div><div class="mc-sub">理解素材与配图</div></div>${I.upload}</div>
+                <div class="m-card" data-nav="#/agent" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">调用 Agent / Skill</div><div class="mc-sub">🧪 声明式待验收</div></div>${badge4('wip', '待验收')}</div>`,
+      project: `<div class="m-section">项目 / 作品</div>
+                <div class="m-card" data-nav="#/novel/library" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">书库</div><div class="mc-sub">6 部作品 · 4 连载中</div></div>${I.book}</div>
+                <div class="m-card" data-nav="#/novel/ranking" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">扫榜中心</div><div class="mc-sub">多平台榜单洞察</div></div>${I.scan}</div>
+                <div class="m-card" data-nav="#/novel/editor" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">编辑器</div><div class="mc-sub">正文写作</div></div>${I.edit}</div>`,
+      task: `<div class="m-section">任务 / 进行中</div>
+             <div class="m-card"><div class="mc-main"><div class="mc-title">进行中运行</div><div class="mc-sub">run_8821 · 选题 Agent</div></div>${badge4('wip', '运行中')}</div>
+             <div class="m-card"><div class="mc-main"><div class="mc-title">待确认书名</div><div class="mc-sub">《我在废土开超市》</div></div>${I.clock}</div>
+             <div class="m-card" data-nav="#/novel/review" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">审核待办</div><div class="mc-sub">7 维评分待确认</div></div>${I.shield}</div>`,
+      me: `<div class="m-section">我的 / 账户</div>
+           <div class="m-card"><div class="mc-main"><div class="mc-title">徐湘阳</div><div class="mc-sub">jxianyang@starlume.ai</div></div>${I.me}</div>
+           <div class="m-card" data-nav="#/settings" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">账户 / 订阅</div></div>${I.arrow}</div>
+           <div class="m-card" data-nav="#/settings" tabindex="0" role="button"><div class="mc-main"><div class="mc-title">AI 设置 / 平台连接</div></div>${I.arrow}</div>
+           <div class="m-card"><div class="mc-main"><div class="mc-title">主题切换</div></div><span class="switch" data-state="${document.documentElement.getAttribute('data-theme') === 'dark' ? 'checked' : 'unchecked'}" id="mobTheme"></span></div>`
+    };
+    c.innerHTML = `
+      <div class="page-header"><div><h1>移动端</h1><div class="sub">底部 5 Tab · 触控目标 ≥ 44px · 表格转卡片列表</div></div></div>
+      <div class="demo-banner mb-16">演示数据 · 仅用于原型评审，不进入生产</div>
+      <div class="phone">
+        <div class="phone__top">Starlume AI · 移动预览</div>
+        <div class="phone__body" id="phoneBody">${screens[tab]}</div>
+        <div class="phone__tabbar">
+          ${tabs.map(t => `<button class="phone__tab ${t.id === tab ? 'active' : ''}" data-tab="${t.id}">${t.icon}<span>${t.label}</span></button>`).join('')}
+        </div>
+      </div>`;
+    $$('.phone__tab').forEach(b => b.onclick = () => {
+      tab = b.dataset.tab;
+      $$('.phone__tab').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+      $('#phoneBody').innerHTML = screens[tab];
+      const mt = $('#mobTheme'); if (mt) mt.onclick = () => { toggleTheme(); mt.dataset.state = document.documentElement.getAttribute('data-theme') === 'dark' ? 'checked' : 'unchecked'; };
+    });
+    const mt = $('#mobTheme'); if (mt) mt.onclick = () => { toggleTheme(); mt.dataset.state = document.documentElement.getAttribute('data-theme') === 'dark' ? 'checked' : 'unchecked'; };
+  }
+};
+
+/* ---------------- 7. 渲染片段辅助 ---------------- */
+function statCard(label, val, delta) {
+  return `<div class="stat-card"><div class="label">${esc(label)}</div><div class="val">${esc(val)}</div><div class="delta">${esc(delta || '')}</div></div>`;
+}
+function quickCard(icon, title, sub, href) {
+  return `<div class="quick-card" data-nav="${href}" tabindex="0" role="button"><span class="qc-ico">${icon}</span><div><div class="qc-title">${esc(title)}</div><div class="qc-sub">${esc(sub)}</div></div></div>`;
+}
+function moduleCard(icon, title, desc, href) {
+  return `<div class="project-card" data-nav="${href}" tabindex="0" role="button" style="cursor:pointer;">
+    <div class="row-flex gap-12"><span class="qc-ico" style="background:var(--primary-soft);color:var(--primary);">${icon}</span>
+      <div><div class="pc-title" style="font-size:var(--fs-17);">${esc(title)}</div><div class="pc-meta">${esc(desc)}</div></div></div>
+    <div class="text-right" style="color:var(--text-3);">${I.arrow}</div></div>`;
+}
+function stepperNode(state, label) {
+  return `<div class="stepper__node"><div class="stepper__dot ${state}">${state === 'done' ? I.check : state === 'current' ? I.clock : ''}</div><span class="stepper__label">${esc(label)}</span></div>`;
+}
+function stepperLine() { return '<div class="stepper__line"></div>'; }
+function rowMenu(id) {
+  return `<div class="row-menu"><button class="row-menu__btn" data-rm="${id}" aria-label="操作">${I.more}</button>
+    <div class="row-menu__pop">
+      <button class="row-menu__item" data-act="open">${I.open} 打开</button>
+      <button class="row-menu__item" data-act="edit">${I.edit} 编辑</button>
+      <button class="row-menu__item" data-act="rank">${I.chart} 扫榜分析</button>
+      <button class="row-menu__item" data-act="version">${I.version} 版本</button>
+      <button class="row-menu__item" data-act="review">${I.shield} 审核</button>
+      <button class="row-menu__item" data-act="export">${I.doc} 导出</button>
+      <div class="row-menu__sep"></div>
+      <button class="row-menu__item" data-act="delete" style="color:var(--danger);">${I.more} 删除</button>
+    </div></div>`;
+}
+function bindRowMenus() {
+  $$('.row-menu__btn').forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    const pop = b.nextElementSibling;
+    const open = pop.classList.contains('open');
+    $$('.row-menu__pop').forEach(p => p.classList.remove('open'));
+    if (!open) pop.classList.add('open');
+  });
+  $$('.row-menu__item').forEach(b => b.onclick = (e) => { e.stopPropagation(); toast('操作：' + b.dataset.act + '（原型演示）', 'info'); });
+}
+function radarSVG(values) {
+  const size = 280, cx = size / 2, cy = size / 2, R = size / 2 - 30;
+  const n = values.length;
+  const angle = i => (-90 + i * 360 / n) * Math.PI / 180;
+  const pt = (i, r) => [cx + r * Math.cos(angle(i)), cy + r * Math.sin(angle(i))];
+  let rings = '';
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    const pts = values.map((_, i) => pt(i, R * f).map(v => v.toFixed(1)).join(',')).join(' ');
+    rings += `<polygon points="${pts}" fill="none" stroke="var(--border)" stroke-width="1"/>`;
+  });
+  let axes = '', labels = '';
+  values.forEach((_, i) => {
+    const [x, y] = pt(i, R);
+    axes += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>`;
+    const [lx, ly] = pt(i, R + 16);
+    labels += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="var(--text-3)" font-size="9" text-anchor="middle" dominant-baseline="middle">${MOCK.dimensions[i].name}</text>`;
+  });
+  const dataPts = values.map((v, i) => pt(i, R * v / 100).map(x => x.toFixed(1)).join(',')).join(' ');
+  return `<svg viewBox="0 0 ${size} ${size}" width="100%" style="max-width:280px;display:block;margin:0 auto;" role="img" aria-label="7 维能力雷达图">
+    ${rings}${axes}
+    <polygon points="${dataPts}" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="2"/>
+    ${values.map((v, i) => { const [x, y] = pt(i, R * v / 100); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="var(--primary)"/>`; }).join('')}
+    ${labels}
+  </svg>`;
+}
+
+/* ---------------- 8. 编辑器 AI 浮条 + 流式 ---------------- */
+function bindEditorAI() {
+  const pane = $('#editorPane'), bar = $('#aiBar'), text = $('#editorText'), out = $('#aiOut');
+  const insertBtn = $('#aiInsert'), undoBtn = $('#aiUndo');
+  let lastAI = '', before = '';
+  // 选中文字唤起浮条
+  const onSelect = () => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !pane.contains(sel.anchorNode)) { bar.classList.remove('open'); return; }
+    const range = sel.getRangeAt(0); const rect = range.getBoundingClientRect();
+    const prect = pane.getBoundingClientRect();
+    bar.style.left = Math.max(8, rect.left - prect.left + rect.width / 2 - 130) + 'px';
+    bar.style.top = (rect.top - prect.top - 44) + 'px';
+    bar.classList.add('open');
+  };
+  if (STATE.selHandler) document.removeEventListener('selectionchange', STATE.selHandler);
+  STATE.selHandler = onSelect;
+  document.addEventListener('selectionchange', onSelect);
+  $$('#aiBar [data-op]').forEach(b => b.onclick = () => { bar.classList.remove('open'); runAI(b.dataset.op); });
+  $$('.ai-panel [data-ai]').forEach(b => b.onclick = () => runAI(b.dataset.ai));
+  function runAI(op) {
+    if (STATE.stopStream) STATE.stopStream();
+    out.innerHTML = '<span class="caret"></span>';
+    let acc = '';
+    const text0 = MOCK_AI[op] || '（生成结果占位）';
+    const timer = setInterval(() => {
+      acc = text0.slice(0, acc.length + Math.max(1, Math.round(text0.length / 50)));
+      out.innerHTML = esc(acc) + '<span class="caret"></span>';
+      if (acc.length >= text0.length) {
+        clearInterval(timer); STATE.stopStream = null;
+        out.innerHTML = esc(acc);
+        lastAI = acc; insertBtn.disabled = false; undoBtn.disabled = false;
+        toast('AI 输出完成（SSE 占位）', 'success');
+      }
+    }, 24);
+    STATE.stopStream = () => { clearInterval(timer); STATE.stopStream = null; };
+    insertBtn.disabled = true; undoBtn.disabled = true;
+  }
+  insertBtn.onclick = () => { if (!lastAI) return; before = text.value; text.value = text.value.trim() ? text.value.trim() + '\n\n' + lastAI : lastAI; toast('已插入正文', 'success'); };
+  undoBtn.onclick = () => { if (!before) return; text.value = before; before = ''; undoBtn.disabled = true; toast('已撤销插入', 'info'); };
+}
+
+/* ---------------- 9. 路由 ---------------- */
+function navigate(hash) {
+  if (!hash) hash = '#/console';
+  if (location.hash !== hash) { location.hash = hash; return; }
+  render(hash);
+}
+function render(hash) {
+  STATE.view = hash;
+  STATE.gen = (STATE.gen || 0) + 1;
+  // 侧栏高亮
+  $$('.nav-item[data-nav]').forEach(n => n.classList.toggle('active', n.dataset.nav === (hash.startsWith('#/novel') ? '#/novel' : hash)));
+  $$('.nav-subitem').forEach(n => n.classList.toggle('active', n.dataset.nav === hash));
+  // 进入小说子页时确保二级菜单展开
+  if (hash.startsWith('#/novel')) {
+    const ni = $$('.nav-item[data-nav]').find(n => n.dataset.nav === '#/novel');
+    if (ni) { ni.setAttribute('aria-expanded', 'true'); const sub = ni.nextElementSibling; if (sub && sub.classList.contains('nav-sub')) sub.hidden = false; }
+  }
+  renderBreadcrumb(hash);
+  const c = $('#content');
+  c.scrollTop = 0; window.scrollTo(0, 0);
+  if (STATE.stopStream) { try { STATE.stopStream(); } catch (e) {} STATE.stopStream = null; }
+  if (STATE.selHandler) { try { document.removeEventListener('selectionchange', STATE.selHandler); } catch (e) {} STATE.selHandler = null; }
+  if (hash.startsWith('#/novel')) VIEWS.novel(c, hash);
+  else if (VIEWS[baseKey(hash)]) VIEWS[baseKey(hash)](c);
+  else VIEWS.console(c);
+  closeSidebar();
+}
+function baseKey(hash) {
+  if (hash.startsWith('#/novel')) return 'novel';
+  return hash.slice(2); // '#/copilot' -> 'copilot'
+}
+function renderBreadcrumb(hash) {
+  const el = $('#breadcrumb');
+  if (!el) return;
+  if (hash.startsWith('#/novel') && hash !== '#/novel') {
+    const parent = TITLE['#/novel'] || '小说创作';
+    const cur = TITLE[hash] || '子页面';
+    el.innerHTML = `<a class="crumb crumb--parent" data-nav="#/novel">${esc(parent)}</a><span class="crumb-sep" aria-hidden="true">/</span><span class="crumb crumb--current">${esc(cur)}</span>`;
+  } else {
+    el.innerHTML = `<span class="crumb crumb--current">${esc(TITLE[hash] || 'Starlume AI')}</span>`;
+  }
+}
+function router() { render(location.hash || '#/console'); }
+
+/* ---------------- 10. 侧栏渲染 ---------------- */
+function renderNav() {
+  $('#nav').innerHTML = NAV.map(n => {
+    const hasSub = n.sub && n.sub.length;
+    const active = (location.hash === n.href) || (hasSub && location.hash.startsWith(n.href));
+    return `<div class="nav-item ${active ? 'active' : ''}" data-nav="${n.href}" tabindex="0" role="button" ${hasSub ? 'aria-expanded="' + (location.hash.startsWith(n.href) ? 'true' : 'false') + '"' : ''}>
+      <span class="ico">${n.icon}</span><span class="txt">${esc(n.label)}</span>${hasSub ? `<span class="chev">${I.chev}</span>` : ''}
+    </div>${hasSub ? `<div class="nav-sub" ${location.hash.startsWith(n.href) ? '' : 'hidden'}>
+      ${n.sub.map(s => `<div class="nav-subitem ${location.hash === s.href ? 'active' : ''}" data-nav="${s.href}" tabindex="0" role="button">${esc(s.label)}</div>`).join('')}
+    </div>` : ''}`;
+  }).join('');
+  $$('.nav-item[data-nav]').forEach(el => el.onclick = () => {
+    const item = NAV.find(n => n.href === el.dataset.nav);
+    if (item && item.sub) {
+      const expanded = el.getAttribute('aria-expanded') === 'true';
+      el.setAttribute('aria-expanded', String(!expanded));
+      const sub = el.nextElementSibling; if (sub && sub.classList.contains('nav-sub')) sub.hidden = expanded;
+      navigate(expanded ? item.href : item.sub[0].href);
+    } else navigate(el.dataset.nav);
+  });
+  $$('.nav-subitem').forEach(el => el.onclick = (e) => { e.stopPropagation(); navigate(el.dataset.nav); });
+}
+
+/* ---------------- 11. ⌘K 命令面板 ---------------- */
+const CMDS = [
+  { group: '页面', items: [
+    { label: '控制台', icon: I.console, go: '#/console' },
+    { label: 'AI 助手 Copilot', icon: I.copilot, go: '#/copilot' },
+    { label: 'App Center', icon: I.appcenter, go: '#/appcenter' },
+    { label: '灵感生成', icon: I.spark, go: '#/novel/inspiration' },
+    { label: '小说工作台', icon: I.novel, go: '#/novel/dashboard' },
+    { label: '扫榜中心', icon: I.scan, go: '#/novel/ranking' },
+    { label: '书库管理', icon: I.book, go: '#/novel/library' },
+    { label: '三栏编辑器', icon: I.edit, go: '#/novel/editor' },
+    { label: '审核中心', icon: I.shield, go: '#/novel/review' },
+    { label: '伏笔看板', icon: I.spark, go: '#/novel/foreshadow' },
+    { label: '版本管理', icon: I.version, go: '#/versions' },
+    { label: '热点中心', icon: I.flame, go: '#/hotspot' },
+    { label: 'Agent 中心', icon: I.agent, go: '#/agent' },
+    { label: 'Skill 中心', icon: I.skill, go: '#/skill' },
+    { label: 'Plugin 中心', icon: I.plugin, go: '#/plugin' },
+    { label: '系统设置', icon: I.settings, go: '#/settings' },
+    { label: '移动端', icon: I.mobile, go: '#/mobile' }
+  ]},
+  { group: '操作', items: [
+    { label: '切换暗色 / 浅色主题', icon: I.settings, action: 'theme' },
+    { label: '新建小说', icon: I.plus, go: '#/novel/editor' },
+    { label: '扫描全部榜单', icon: I.scan, action: 'scan' }
+  ]}
+];
+let cmdkSel = 0;
+function openCmdk() {
+  $('#cmdkScrim').classList.add('open'); $('#cmdk').classList.add('open');
+  $('#cmdkInput').value = ''; cmdkSel = 0; renderCmdk('');
+  setTimeout(() => $('#cmdkInput').focus(), 30);
+}
+function closeCmdk() { $('#cmdkScrim').classList.remove('open'); $('#cmdk').classList.remove('open'); }
+function flatCmds(filter) {
+  const f = (filter || '').toLowerCase();
+  let out = [];
+  CMDS.forEach(g => g.items.forEach(it => { if (!f || it.label.toLowerCase().includes(f)) out.push(Object.assign({ group: g.group }, it)); }));
+  return out;
+}
+function renderCmdk(filter) {
+  const list = flatCmds(filter);
+  if (!list.length) { $('#cmdkList').innerHTML = '<div class="cmdk__empty">无匹配命令</div>'; return; }
+  cmdkSel = Math.min(cmdkSel, list.length - 1);
+  let html = '', curGroup = null;
+  list.forEach((it, i) => {
+    if (it.group !== curGroup) { curGroup = it.group; html += `<div class="cmdk__group">${esc(it.group)}</div>`; }
+    html += `<div class="cmdk__item ${i === cmdkSel ? 'selected' : ''}" data-i="${i}" data-go="${it.go || ''}" data-action="${it.action || ''}"><span class="ico">${it.icon}</span>${esc(it.label)}</div>`;
+  });
+  $('#cmdkList').innerHTML = html;
+  $$('#cmdkList .cmdk__item').forEach(el => el.onclick = () => execCmd(el));
+}
+function execCmd(el) {
+  const go = el.dataset.go, action = el.dataset.action;
+  closeCmdk();
+  if (action === 'theme') toggleTheme();
+  else if (action === 'scan') toast('已发起全平台扫描（原型演示）', 'success');
+  else if (go) navigate(go);
+}
+
+/* ---------------- 12. 抽屉 / 侧栏 / 头像 ---------------- */
+function openDrawer(title, sub, bodyHtml, footHtml) {
+  $('#drawerTitle').textContent = title; $('#drawerSub').textContent = sub || '';
+  $('#drawerBody').innerHTML = bodyHtml || ''; $('#drawerFoot').innerHTML = footHtml || '';
+  $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#scrim').classList.add('open');
+}
+function closeDrawer() { $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true'); $('#scrim').classList.remove('open'); }
+function openSidebar() { $('#sidebar').classList.add('open'); $('#scrim').classList.add('open'); }
+function closeSidebar() { $('#sidebar').classList.remove('open'); if (!$('#drawer').classList.contains('open')) $('#scrim').classList.remove('open'); }
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('starlume-theme', next); } catch (e) {}
+  $('#themeIcon').innerHTML = next === 'dark'
+    ? '<circle cx="12" cy="12" r="4" fill="none"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+    : '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>';
+}
+
+/* ---------------- 13. Toast ---------------- */
+function toast(msg, type) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' toast--' + type : '');
+  t.textContent = msg;
+  $('#toastWrap').appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 2600);
+}
+
+/* ---------------- 14. 全局事件 ---------------- */
+function bindGlobal() {
+  document.addEventListener('click', (e) => {
+    const nav = e.target.closest('[data-nav]'); if (nav) { e.preventDefault(); navigate(nav.dataset.nav); return; }
+    if (e.target.closest('#cmdkTrigger')) { openCmdk(); return; }
+    if (e.target.closest('#hamburger')) { openSidebar(); return; }
+  });
+  $('#cmdkInput').addEventListener('input', e => { cmdkSel = 0; renderCmdk(e.target.value); });
+  $('#cmdkInput').addEventListener('keydown', e => {
+    const list = flatCmds(e.target.value);
+    if (e.key === 'ArrowDown') { e.preventDefault(); cmdkSel = Math.min(cmdkSel + 1, list.length - 1); renderCmdk(e.target.value); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cmdkSel = Math.max(cmdkSel - 1, 0); renderCmdk(e.target.value); }
+    else if (e.key === 'Enter') { e.preventDefault(); const el = $(`#cmdkList .cmdk__item[data-i="${cmdkSel}"]`); if (el) execCmd(el); }
+    else if (e.key === 'Escape') closeCmdk();
+  });
+  $('#cmdkScrim').onclick = closeCmdk;
+  $('#scrim').onclick = () => { closeDrawer(); closeSidebar(); $('#avatarScrim').classList.remove('open'); };
+  $('#drawerClose').onclick = closeDrawer;
+  $('#themeBtn').onclick = toggleTheme;
+  $('#newBtn').onclick = () => navigate('#/novel/editor');
+  $('#collapseBtn').onclick = () => { $('#appShell').classList.toggle('collapsed'); };
+  $('#avatarBtn').onclick = () => {
+    openDrawer('徐湘阳', 'jxianyang@starlume.ai',
+      `<div class="stack gap-8">
+        <button class="btn btn--secondary btn--block" data-nav="#/settings" style="justify-content:flex-start;" onclick="closeDrawer()">${I.settings} 系统设置</button>
+        <button class="btn btn--secondary btn--block" style="justify-content:flex-start;" onclick="toggleTheme();closeDrawer();">${I.settings} 切换主题</button>
+        <button class="btn btn--ghost btn--block" style="justify-content:flex-start;color:var(--danger);" onclick="toast('已退出（原型演示）','info');closeDrawer();">退出登录</button>
+      </div>`);
+  };
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmdk').classList.contains('open') ? closeCmdk() : openCmdk(); }
+    else if (e.key === 'Escape') { closeCmdk(); closeDrawer(); closeSidebar(); }
+  });
+  /* 键盘可达性（P0-4）：data-nav 的 div / span 支持 Enter / Space 触发导航 */
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    const el = e.target.closest ? e.target.closest('[data-nav]') : null;
+    if (!el) return;
+    const tag = el.tagName;
+    if (tag === 'DIV' || tag === 'SPAN') { e.preventDefault(); navigate(el.dataset.nav); }
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.row-menu')) $$('.row-menu__pop').forEach(p => p.classList.remove('open')); });
+}
+
+/* ---------------- 15. 启动 ---------------- */
+function boot() {
+  bindGlobal();
+  renderNav();
+  if (!location.hash) location.hash = '#/console';
+  else router();
+  const t = localStorage.getItem('starlume-theme');
+  if (t === 'dark') $('#themeIcon').innerHTML = '<circle cx="12" cy="12" r="4" fill="none"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  window.addEventListener('hashchange', router);
+}
+boot();
+</script>
+</body>
+</html>

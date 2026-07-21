@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+starlume-app/node_modules/
+
+# Build output
+starlume-app/dist/
+
+# Database (binary, recreated on deploy)
+starlume-app/mock/starlume.db
+starlume-app/mock/starlume.db-journal
+starlume-app/mock/starlume.db-wal
+
+# IDE
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log
+/tmp/
+
+# Environment
+.env
+.env.local
+.env.production
+
+# WorkBuddy internal
+.workbuddy/
